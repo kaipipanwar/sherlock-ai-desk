@@ -1,0 +1,86 @@
+# Builds the Windows installer and the phone app from this repository on GitHub's own Windows machine,
+# so anyone can see exactly how each release file was made (needed for free code signing by SignPath Foundation).
+# Runs by hand (Actions tab > Build > Run workflow) and on every version tag (v0.1.1, v0.2.0, ...).
+# A tag also makes a DRAFT release with the files; publish it by hand after checking it.
+name: Build
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write   # only to make the draft release on a tag
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: control-center/package-lock.json
+
+      # The phone app: Java 17 and Gradle 8.7; the Android SDK is already on GitHub's Windows machine.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.7'
+
+      # Optional: the owner's phone-app key (secret ANDROID_DEBUG_KEYSTORE, the keystore file as base64), so a new APK
+      # installs over the old one. Without it, each build gets a new key and the phone needs an uninstall first.
+      - name: Phone app key
+        shell: pwsh
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
+        run: |
+          if ($env:KEYSTORE) {
+            New-Item -ItemType Directory -Force "$HOME\.android" | Out-Null
+            [IO.File]::WriteAllBytes("$HOME\.android\debug.keystore", [Convert]::FromBase64String($env:KEYSTORE))
+            'Using the saved phone-app key.'
+          } else { 'No saved phone-app key: this APK gets a new one.' }
+
+      - name: Install
+        working-directory: control-center
+        run: npm ci
+
+      # make-installer: checks for private code and leaked keys, builds the phone app, the app and the installer.
+      - name: Build the installer
+        working-directory: control-center
+        env:
+          GRADLE: gradle
+        run: npm run installer
+
+      - name: Collect the files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item control-center\release\Sherlock-AI-Desk-Setup-*.exe out\
+          if (Test-Path phone-app\Sherlock.apk) {
+            $v = (Get-Content control-center\package.json -Raw | ConvertFrom-Json).version
+            Copy-Item phone-app\Sherlock.apk "out\Sherlock-AI-Desk-phone-$v.apk"
+          }
+          Get-ChildItem out -File | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content out\SHA256SUMS.txt
+          Get-Content out\SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sherlock-ai-desk-windows
+          path: out/*
+
+      - name: Draft release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -ne 0) { gh release create $env:TAG --draft --title "Sherlock AI Desk $env:TAG" --generate-notes }
+          gh release upload $env:TAG (Get-ChildItem out -File).FullName --clobber

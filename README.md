@@ -58,6 +58,22 @@ your phone and Telegram. Every answer is saved as you go, and you can run it aga
 - The notes folder is plain Markdown on your disk. Back it up like any other folder.
 - Nothing is sent anywhere unless you use a cloud AI; private messages never are.
 
+## Privacy policy
+Sherlock has no account, no analytics and no usage reports; nothing is sent to its author. It goes online only for what
+you ask: your tasks go to the AIs that answer them (a model on your PC, the cloud AIs you added keys for, or free no-key
+AI services such as Kilo, Blockrun, Vireonix, free.ai, Pollinations, APIsFreeLLM and LLM7, which get only your message,
+not your notes). A message with one of your private words never leaves your PC. Claude Code, Codex and Gemini CLI are
+separate programs with their own privacy policies. Telegram is used only if you set up your own bot; the phone app talks
+only to your own PC; the setup wizard downloads programs and models only when you click a button.
+
+## Code signing policy
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org)
+(applied for; until it is approved, the installer is not signed).
+- Committers and reviewers: [Khayam Panwar](https://github.com/kaipipanwar). Pull requests from others are reviewed before merging.
+- Approvers: [Khayam Panwar](https://github.com/kaipipanwar) approves every release by hand before it is signed.
+- Every release file is built from this repository on GitHub Actions (`.github/workflows/build.yml`), and only Sherlock
+  AI Desk's own files are signed.
+
 ## Folders
 - `control-center/` - the Sherlock app (Electron)
 - `phone-app/` - the Android app

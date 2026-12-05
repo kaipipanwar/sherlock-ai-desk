@@ -44,8 +44,8 @@
   .steps figcaption { font-size: 15px; color: var(--dim); margin-top: 10px; }
   .steps figcaption b { color: var(--text); }
   video { width: 100%; border: 1px solid #2c3236; background: #000; display: block; }
-  ol.how { padding-left: 22px; max-width: 70ch; }
-  ol.how li { margin-bottom: 10px; }
+  .how { padding-left: 22px; max-width: 70ch; }
+  .how li { margin-bottom: 10px; }
   code { font: 14.5px Consolas, monospace; background: #1b2024; padding: 2px 6px; border: 1px solid var(--line); }
   .note { border-left: 3px solid var(--hot); padding: 12px 16px; background: rgba(255,122,47,.07); max-width: 75ch; }
   footer { padding: 40px 0 60px; color: var(--dim); font-size: 14px; border-top: 1px solid var(--line); }
@@ -109,9 +109,33 @@
     <p class="small">Needs Windows 10 or 11. A graphics card with 8 GB is enough for a 9B model on your PC; without one, Sherlock uses the free cloud AIs. Claude Code needs a paid Claude plan or an API key; Gemini CLI is free with a Google account.</p>
   </section>
 
+  <section id="privacy">
+    <h2>Privacy policy</h2>
+    <p class="sub">Sherlock has no account, no analytics and no usage reports. Nothing is sent to its author. It only goes online for what you ask it to do:</p>
+    <ul class="how">
+      <li><b>Your tasks and questions</b> go to the AIs that answer them: a model on your own PC, the cloud AIs you added keys for, or free AI services that need no key (Kilo, Blockrun, Vireonix, free.ai, Pollinations, APIsFreeLLM, LLM7). The no-key services get only your message, not your notes. A message with one of your private words never leaves your PC.</li>
+      <li><b>AI terminals</b> (Claude Code, Codex, Gemini CLI) are separate programs from their own companies, with their own privacy policies.</li>
+      <li><b>Telegram</b> is used only if you set up your own bot. <b>The phone app</b> talks only to your own PC.</li>
+      <li><b>The setup wizard</b> downloads programs and models from their official sites only when you click a button.</li>
+      <li><b>Your keys</b> are kept on your PC in a file locked by Windows. Your notes are plain files on your disk.</li>
+    </ul>
+  </section>
+
+  <section id="signing">
+    <h2>Code signing policy</h2>
+    <p class="sub">Free code signing provided by <a href="https://signpath.io">SignPath.io</a>, certificate by <a href="https://signpath.org">SignPath Foundation</a> (applied for; until it is approved, the installer is not signed).</p>
+    <ul class="how">
+      <li><b>Committers and reviewers:</b> <a href="https://github.com/kaipipanwar">Khayam Panwar</a>. Changes from anyone else (pull requests) are reviewed before they are merged.</li>
+      <li><b>Approvers:</b> <a href="https://github.com/kaipipanwar">Khayam Panwar</a> approves every release by hand before it is signed.</li>
+      <li><b>Builds:</b> every release file is built from this repository's source on GitHub Actions (<a href="https://github.com/kaipipanwar/sherlock-ai-desk/actions">see the builds</a>), and only Sherlock AI Desk's own files are signed.</li>
+    </ul>
+  </section>
+
   <footer>
     Sherlock AI Desk is free and open source under the MIT licence. Made by Khayam Panwar, with help from the AIs it runs.
     · <a href="https://github.com/kaipipanwar/sherlock-ai-desk">Code on GitHub</a>
+    · <a href="#privacy">Privacy policy</a>
+    · <a href="#signing">Code signing policy</a>
     · <a href="https://github.com/kaipipanwar/sherlock-ai-desk/issues">Report a problem</a>
   </footer>
 </div>
