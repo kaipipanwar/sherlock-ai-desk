@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- (2026-11-22 v2) The big Sherlock widget. SherlockWidget.java fills in the numbers. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@drawable/widget_bg" android:padding="14dp">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:orientation="horizontal" android:gravity="center_vertical">
+
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="match_parent"
+            android:orientation="vertical" android:gravity="center">
+            <ImageView android:id="@+id/w_circle" android:layout_width="128dp" android:layout_height="128dp"
+                android:scaleType="fitCenter" android:contentDescription="Talk to Sherlock" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="TAP TO TALK" android:textColor="#FFFF7A2F" android:textSize="10sp"
+                android:fontFamily="monospace" android:letterSpacing="0.15" android:layout_marginTop="2dp" />
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical" android:layout_marginStart="14dp">
+            <TextClock android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:format12Hour="h:mm" android:format24Hour="HH:mm"
+                android:textColor="#FFEFEAE3" android:textSize="38sp" android:fontFamily="sans-serif-condensed"
+                android:textStyle="bold" android:includeFontPadding="false" />
+            <TextClock android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:format12Hour="EEEE, d MMMM" android:format24Hour="EEEE, d MMMM"
+                android:textColor="#FFB9B4AD" android:textSize="12sp" android:layout_marginBottom="8dp" />
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                <TextView android:layout_width="64dp" android:layout_height="wrap_content" android:text="BATTERY"
+                    android:textColor="#FF7F848B" android:textSize="10sp" android:fontFamily="monospace" />
+                <TextView android:id="@+id/w_battery" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textColor="#FFEFEAE3" android:textSize="10sp" android:fontFamily="monospace" />
+            </LinearLayout>
+            <ProgressBar android:id="@+id/w_battery_bar" style="@android:style/Widget.ProgressBar.Horizontal"
+                android:layout_width="match_parent" android:layout_height="4dp" android:layout_marginBottom="5dp"
+                android:max="100" android:progressDrawable="@drawable/widget_bar" />
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                <TextView android:layout_width="64dp" android:layout_height="wrap_content" android:text="RAM"
+                    android:textColor="#FF7F848B" android:textSize="10sp" android:fontFamily="monospace" />
+                <TextView android:id="@+id/w_ram" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textColor="#FFEFEAE3" android:textSize="10sp" android:fontFamily="monospace" />
+            </LinearLayout>
+            <ProgressBar android:id="@+id/w_ram_bar" style="@android:style/Widget.ProgressBar.Horizontal"
+                android:layout_width="match_parent" android:layout_height="4dp" android:layout_marginBottom="5dp"
+                android:max="100" android:progressDrawable="@drawable/widget_bar" />
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                <TextView android:layout_width="64dp" android:layout_height="wrap_content" android:text="STORAGE"
+                    android:textColor="#FF7F848B" android:textSize="10sp" android:fontFamily="monospace" />
+                <TextView android:id="@+id/w_storage" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textColor="#FFEFEAE3" android:textSize="10sp" android:fontFamily="monospace" />
+            </LinearLayout>
+            <ProgressBar android:id="@+id/w_storage_bar" style="@android:style/Widget.ProgressBar.Horizontal"
+                android:layout_width="match_parent" android:layout_height="4dp" android:layout_marginBottom="5dp"
+                android:max="100" android:progressDrawable="@drawable/widget_bar" />
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                <TextView android:layout_width="64dp" android:layout_height="wrap_content" android:text="TEMP"
+                    android:textColor="#FF7F848B" android:textSize="10sp" android:fontFamily="monospace" />
+                <TextView android:id="@+id/w_temp" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textColor="#FF7BD88F" android:textSize="10sp" android:fontFamily="monospace" />
+            </LinearLayout>
+            <TextView android:id="@+id/w_laptop" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="5dp" android:textColor="#FF7F848B" android:textSize="10sp" android:fontFamily="monospace" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView android:id="@+id/w_said" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" android:maxLines="2" android:ellipsize="end"
+        android:textColor="#FFEFEAE3" android:textSize="12sp" android:text="Tap the circle to talk to Sherlock" />
+    <TextView android:id="@+id/w_learned" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="3dp" android:textColor="#FFFF7A2F" android:textSize="9sp"
+        android:fontFamily="monospace" android:letterSpacing="0.1" />
+</LinearLayout>

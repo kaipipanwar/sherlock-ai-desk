@@ -1,0 +1,110 @@
+{
+  "name": "sherlock-control-center",
+  "version": "0.1.0",
+  "private": true,
+  "description": "One desk for all your AIs on Windows: AI terminals, one shared memory, free and local models.",
+  "main": "main.cjs",
+  "packageManager": "npm@11.19.0",
+  "scripts": {
+    "dev": "node scripts/dev.cjs",
+    "build": "vite build",
+    "start": "electron .",
+    "memory-test": "electron memory-test/main.cjs --feed=ipc --secs=60 --resize=1 --label=budget",
+    "installer": "node scripts/make-installer.cjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@fontsource-variable/sora": "^5.3.0",
+    "@fontsource/rajdhani": "^5.3.0",
+    "@xterm/addon-fit": "^0.10.0",
+    "@xterm/addon-webgl": "^0.18.0",
+    "@xterm/xterm": "^5.5.0",
+    "node-pty": "^1.1.0"
+  },
+  "devDependencies": {
+    "electron": "^44.9.3",
+    "electron-builder": "^26.18.0",
+    "vite": "^8.3.4"
+  },
+  "allowScripts": {
+    "node-pty@1.1.0": true,
+    "electron@44.11.2": true
+  },
+  "productName": "Sherlock AI Desk",
+  "author": "Khayam Panwar",
+  "license": "MIT",
+  "build": {
+    "appId": "com.sherlockaidesk.desktop",
+    "productName": "Sherlock AI Desk",
+    "directories": {
+      "output": "release",
+      "buildResources": "installer-resources"
+    },
+    "npmRebuild": false,
+    "asar": false,
+    "files": [
+      "*.cjs",
+      "!*.test.cjs",
+      "dist/**",
+      "build/**",
+      "public/**",
+      "kaggle/**",
+      "cloud-inbox/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../tools",
+        "to": "home/tools"
+      },
+      {
+        "from": "../voice",
+        "to": "home/voice"
+      },
+      {
+        "from": "../models",
+        "to": "home/models"
+      },
+      {
+        "from": "../second-brain",
+        "to": "home/second-brain"
+      },
+      {
+        "from": "../.claude",
+        "to": "home/.claude"
+      },
+      {
+        "from": "../phone-app/Sherlock.apk",
+        "to": "home/phone-app/Sherlock.apk"
+      },
+      {
+        "from": "..",
+        "to": "home",
+        "filter": [
+          "AGENTS.md",
+          "CLAUDE.md",
+          "GEMINI.md",
+          "README.md",
+          "LICENSE"
+        ]
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/sherlock-core.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Sherlock AI Desk",
+      "runAfterFinish": true,
+      "installerIcon": "build/sherlock-core.ico",
+      "uninstallerIcon": "build/sherlock-core.ico",
+      "artifactName": "Sherlock-AI-Desk-Setup-${version}.${ext}",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

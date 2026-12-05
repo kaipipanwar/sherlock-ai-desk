@@ -1,0 +1,18 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.sherlockaidesk.app'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.sherlockaidesk.app'
+        minSdk 26
+        targetSdk 34
+        versionCode 6
+        versionName '1.5'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+}
+// No extra libraries on purpose: the app stays tiny and builds offline.

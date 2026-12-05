@@ -1,0 +1,224 @@
+/* Sherlock OS layer (Claude Code, 2026-12-02, for the user).
+   Terminal tabs + launch dock + engine chips, command palette, resource readout, and the "rest" mode that pauses
+   every animation when the window is hidden (saves CPU, GPU memory and battery).
+   Direction (reviewed with GPT-6-Astra): matte charcoal, hairlines, readable text, orange ONLY for active/live.
+   Loaded last. Roll back = remove the os.css import in renderer.js. */
+
+:root {
+  --os-orange:#FF7A2F;
+  --os-line:rgb(255 255 255 / .08);
+  --os-line-2:rgb(255 255 255 / .14);
+  --os-panel:#0C0E11;
+  --os-panel-2:#111419;
+  --os-text:#E6EAEE;
+  --os-dim:#8C96A0;
+  --os-faint:#5C6670;
+  --os-blue:#5AA9FF;
+  --os-ok:#7BD88F;
+}
+
+/* ---------- Terminal page: the terminal gets the whole height ---------- */
+#terminal-content { flex:1; min-height:0; display:flex; flex-direction:column; }
+.term2 { flex:1; min-height:clamp(420px, calc(100vh - 120px), 2000px); display:flex; flex-direction:column; border:1px solid var(--os-line); border-radius:8px; background:var(--os-panel); overflow:hidden; }
+
+.dock { display:flex; align-items:center; gap:12px; min-height:52px; padding:8px 12px; border-bottom:1px solid var(--os-line); background:var(--os-panel-2); flex-wrap:wrap; }
+.dock-group { display:flex; align-items:center; gap:8px; }
+.dock-rule { width:1px; align-self:stretch; margin:4px 2px; background:var(--os-line); }
+.dock-fill { flex:1; }
+.dock-kicker { font:600 10px/1 var(--font-mono); letter-spacing:.16em; text-transform:uppercase; color:var(--os-faint); margin-right:2px; }
+.dock-logo { display:grid; place-items:center; width:28px; height:28px; border-radius:6px; background:rgb(255 255 255 / .04); border:1px solid var(--os-line); }
+.dock-logo img, .dock-logo svg { width:18px; height:18px; object-fit:contain; }
+.dock-select { height:34px; padding:0 30px 0 10px; border-radius:6px; border:1px solid var(--os-line-2); background:#0A0C0F url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238C96A0' fill='none' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 10px center; color:var(--os-text); font:500 13px/1 var(--font-ui); appearance:none; max-width:240px; cursor:pointer; }
+.dock-select:hover { border-color:rgb(255 255 255 / .24); }
+.dock-select:focus-visible { outline:2px solid var(--os-blue); outline-offset:1px; }
+.dock-select option { background:#0A0C0F; color:var(--os-text); }
+.dock-go { height:34px; padding:0 16px; border-radius:6px; border:1px solid var(--os-orange); background:var(--os-orange); color:#170A02; font:700 12px/1 var(--font-ui); letter-spacing:.06em; text-transform:uppercase; cursor:pointer; }
+.dock-go:hover { filter:brightness(1.08); }
+.dock-go:disabled { opacity:.4; cursor:not-allowed; filter:none; }
+.dock-go:focus-visible { outline:2px solid var(--os-blue); outline-offset:2px; }
+
+.engine { position:relative; display:flex; align-items:center; gap:9px; height:40px; padding:0 30px 0 9px; border-radius:7px; border:1px solid var(--os-line-2); background:#0A0C0F; color:var(--os-text); cursor:pointer; text-align:left; }
+.engine:hover { border-color:rgb(255 255 255 / .26); background:#0E1115; }
+.engine:focus-visible { outline:2px solid var(--os-blue); outline-offset:2px; }
+.engine-ico { display:grid; place-items:center; width:24px; height:24px; color:var(--os-dim); }
+.engine-ico svg { width:20px; height:20px; }
+.engine-txt { display:flex; flex-direction:column; gap:3px; min-width:0; }
+.engine-txt b { font:600 12.5px/1 var(--font-ui); }
+.engine-txt small { font:500 11px/1 var(--font-mono); color:var(--os-dim); white-space:nowrap; max-width:170px; overflow:hidden; text-overflow:ellipsis; }
+.engine-dot { position:absolute; right:11px; top:50%; width:7px; height:7px; margin-top:-3.5px; border-radius:50%; background:var(--os-faint); }
+.engine-dot[data-kind="open"] { background:var(--os-blue); }
+.engine-dot[data-kind="busy"] { background:var(--os-orange); animation:os-pulse 1.4s ease-in-out infinite; }
+.engine-dot[data-kind="on"] { background:var(--os-orange); box-shadow:0 0 0 3px rgb(255 122 47 / .18); }
+.engine:has(.engine-dot[data-kind="on"]) .engine-ico, .engine:has(.engine-dot[data-kind="busy"]) .engine-ico { color:var(--os-orange); }
+
+.dock-meter { display:flex; align-items:center; gap:14px; }
+.meter-item { display:flex; flex-direction:column; gap:3px; align-items:flex-end; }
+.meter-item small { font:600 9.5px/1 var(--font-mono); letter-spacing:.14em; text-transform:uppercase; color:var(--os-faint); }
+.meter-item b { font:500 12px/1 var(--font-mono); color:var(--os-dim); white-space:nowrap; max-width:160px; overflow:hidden; text-overflow:ellipsis; }
+.meter-item.hot b { color:var(--os-orange); }
+
+/* Tabs */
+.tabbar { display:flex; align-items:stretch; gap:2px; padding:6px 8px 0; border-bottom:1px solid var(--os-line); background:var(--os-panel); overflow-x:auto; scrollbar-width:none; }
+.tabbar[hidden] { display:none; }
+.tab { position:relative; display:flex; align-items:center; gap:8px; height:34px; padding:0 6px 0 11px; max-width:260px; border:1px solid transparent; border-bottom:none; border-radius:7px 7px 0 0; color:var(--os-dim); cursor:pointer; user-select:none; }
+.tab:hover { color:var(--os-text); background:rgb(255 255 255 / .03); }
+.tab.on { color:var(--os-text); background:var(--term-bg, #05080A); border-color:var(--os-line); }
+.tab.on::before { content:""; position:absolute; left:10px; right:10px; top:-1px; height:2px; border-radius:2px; background:var(--os-orange); }
+.tab:focus-visible { outline:2px solid var(--os-blue); outline-offset:-2px; }
+.tab-ico { display:grid; place-items:center; width:16px; height:16px; flex:none; }
+.tab-ico img, .tab-ico svg { width:16px; height:16px; object-fit:contain; }
+.tab-name { font:500 12.5px/1 var(--font-ui); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* Status lights (herd view, Claude Code 2026-12-02): green = working, orange = needs you, blue = done, grey = waiting */
+.tab-dot, .side-dot, .pane-dot { width:7px; height:7px; border-radius:50%; flex:none; background:var(--os-dim); }
+[data-kind="working"].tab-dot, [data-kind="working"].side-dot, [data-status="working"] > .pane-head .pane-dot { background:var(--os-ok); animation:os-pulse 1.2s ease-in-out infinite; }
+[data-kind="starting"].tab-dot, [data-kind="starting"].side-dot, [data-status="starting"] > .pane-head .pane-dot { background:var(--os-ok); opacity:.5; animation:os-pulse 1.2s ease-in-out infinite; }
+[data-kind="needs"].tab-dot, [data-kind="needs"].side-dot, [data-status="needs"] > .pane-head .pane-dot { background:var(--os-orange); box-shadow:0 0 0 3px rgb(255 122 47 / .25); animation:herd-ring 1.6s ease-out infinite; }
+[data-kind="limited"].tab-dot, [data-kind="limited"].side-dot, [data-status="limited"] > .pane-head .pane-dot { background:#c084fc; box-shadow:0 0 0 3px rgb(192 132 252 / .25); }  /* violet = usage limit (2026-12-05) */
+[data-kind="done"].tab-dot, [data-kind="done"].side-dot, [data-status="done"] > .pane-head .pane-dot { background:var(--os-blue); }
+[data-kind="ready"].tab-dot, [data-kind="ready"].side-dot, [data-status="ready"] > .pane-head .pane-dot { background:var(--os-dim); }
+[data-kind="ended"].tab-dot, [data-kind="ended"].side-dot, [data-status="ended"] > .pane-head .pane-dot { background:transparent; box-shadow:inset 0 0 0 1.5px var(--os-faint); }
+@keyframes herd-ring { 0% { box-shadow:0 0 0 0 rgb(255 122 47 / .55); } 100% { box-shadow:0 0 0 7px rgb(255 122 47 / 0); } }
+.tab[data-status="needs"] .tab-name { color:var(--os-orange); }
+.tab[data-status="limited"] .tab-name, .term-pane[data-status="limited"] .pane-state { color:#c084fc; }
+
+/* Tab bar tools: list on/off, 1 / 2 / 4 terminals, alert sound */
+.tab-fill { flex:1; }
+.tab-tools { display:flex; align-items:center; gap:2px; padding:0 2px 4px 10px; position:sticky; right:0; background:var(--os-panel); }
+.tool-btn { display:grid; place-items:center; width:30px; height:28px; border:1px solid transparent; border-radius:6px; background:transparent; color:var(--os-faint); cursor:pointer; }
+.tool-btn svg { width:17px; height:17px; }
+.tool-btn:hover { color:var(--os-text); background:rgb(255 255 255 / .05); }
+.tool-btn.on { color:var(--os-text); border-color:var(--os-line-2); background:rgb(255 255 255 / .04); }
+.tool-btn:focus-visible { outline:2px solid var(--os-blue); outline-offset:1px; }
+.tool-rule { width:1px; height:16px; margin:0 5px; background:var(--os-line); }
+
+/* Body: the list on the left, tabs + terminals on the right */
+.term-body { flex:1; min-height:0; display:flex; }
+.term-main { flex:1; min-width:0; display:flex; flex-direction:column; }
+.term-side { width:220px; flex:none; display:flex; flex-direction:column; border-right:1px solid var(--os-line); background:var(--os-panel); overflow-y:auto; }
+.term-side[hidden] { display:none; }
+.side-head { display:flex; align-items:baseline; gap:8px; padding:12px 14px 8px; font:600 10px/1 var(--font-mono); letter-spacing:.16em; text-transform:uppercase; color:var(--os-faint); }
+.side-head b { color:var(--os-dim); font-weight:600; }
+.side-head small { margin-left:auto; letter-spacing:.04em; text-transform:none; color:var(--os-ok); font:500 11px/1 var(--font-mono); }
+.side-alert { margin:0 10px 8px; padding:7px 10px; border-radius:6px; background:rgb(255 122 47 / .12); border:1px solid rgb(255 122 47 / .35); color:var(--os-orange); font:600 12px/1.2 var(--font-ui); }
+.side-list { display:flex; flex-direction:column; gap:2px; padding:0 6px 10px; }
+.side-row { display:flex; align-items:flex-start; gap:10px; width:100%; padding:9px 8px; border:1px solid transparent; border-radius:7px; background:transparent; color:var(--os-text); text-align:left; cursor:pointer; }
+.side-row:hover { background:rgb(255 255 255 / .04); }
+.side-row.on { background:rgb(255 255 255 / .06); border-color:var(--os-line-2); }
+.side-row[data-status="needs"] { border-color:rgb(255 122 47 / .45); background:rgb(255 122 47 / .07); }
+.side-row:focus-visible { outline:2px solid var(--os-blue); outline-offset:-2px; }
+.side-ico { display:grid; place-items:center; width:20px; height:20px; flex:none; margin-top:1px; }
+.side-ico img, .side-ico svg { width:18px; height:18px; object-fit:contain; }
+.side-txt { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.side-txt b { font:600 12.5px/1.2 var(--font-ui); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.side-txt small { display:flex; align-items:center; gap:6px; font:500 11.5px/1.2 var(--font-ui); color:var(--os-dim); }
+.side-row[data-status="needs"] .side-txt small { color:var(--os-orange); }
+.side-row[data-status="done"] .side-txt small { color:var(--os-blue); }
+.side-txt em { font:normal 500 10.5px/1.2 var(--font-mono); color:var(--os-faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tab-x { width:22px; height:22px; border-radius:5px; border:0; background:transparent; color:var(--os-faint); font-size:16px; line-height:1; cursor:pointer; flex:none; }
+.tab-x:hover { background:rgb(255 255 255 / .08); color:var(--os-text); }
+.tab-new { width:32px; height:30px; margin:2px 0 0 4px; border:1px dashed var(--os-line-2); border-radius:6px; background:transparent; color:var(--os-dim); font-size:17px; cursor:pointer; }
+.tab-new:hover { color:var(--os-text); border-style:solid; }
+
+/* The terminal area: one box per tab, only the active one shown */
+.term2 .terminal-canvas { position:relative; flex:1; min-height:0; padding:10px 12px 14px; background:var(--term-bg, #05080A); }
+.term2 .term-pane { position:absolute; inset:10px 12px 14px; display:flex; flex-direction:column; }
+.term2 .term-pane[hidden] { display:none; }
+.term2 .pane-body { position:relative; flex:1; min-height:0; }
+.term2 .term-pane .xterm { height:100%; }
+.term2 .pane-head { display:none; }
+/* Split view: 2 side by side, or 4 in a square. The pane you type in has an orange line. */
+.term2 .terminal-canvas[data-split="2"], .term2 .terminal-canvas[data-split="4"] { display:grid; gap:8px; padding:8px; }
+.term2 .terminal-canvas[data-split="2"] { grid-template-columns:1fr 1fr; grid-template-rows:1fr; }
+.term2 .terminal-canvas[data-split="4"] { grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; }
+.term2 .terminal-canvas[data-split="2"] .term-pane, .term2 .terminal-canvas[data-split="4"] .term-pane { position:relative; inset:auto; min-width:0; min-height:0; border:1px solid var(--os-line); border-radius:7px; padding:0 8px 6px; }
+.term2 .terminal-canvas[data-split="2"] .term-pane.on, .term2 .terminal-canvas[data-split="4"] .term-pane.on { border-color:rgb(255 122 47 / .55); box-shadow:inset 0 2px 0 var(--os-orange); }
+.term2 .terminal-canvas[data-split="2"] .term-pane[data-status="needs"]:not(.on), .term2 .terminal-canvas[data-split="4"] .term-pane[data-status="needs"]:not(.on) { border-color:rgb(255 122 47 / .4); }
+.term2 .terminal-canvas[data-split="2"] .term-pane[hidden], .term2 .terminal-canvas[data-split="4"] .term-pane[hidden] { display:none; }
+.term2 .terminal-canvas[data-split="2"] .pane-head, .term2 .terminal-canvas[data-split="4"] .pane-head { display:flex; align-items:center; gap:7px; height:28px; flex:none; color:var(--os-dim); cursor:pointer; }
+.pane-ico { display:grid; place-items:center; width:15px; height:15px; }
+.pane-ico img, .pane-ico svg { width:15px; height:15px; object-fit:contain; }
+.pane-name { font:600 12px/1 var(--font-ui); color:var(--os-text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pane-state { margin-left:auto; font:500 11px/1 var(--font-mono); white-space:nowrap; }
+.term-pane[data-status="needs"] .pane-state { color:var(--os-orange); }
+.term-pane[data-status="done"] .pane-state { color:var(--os-blue); }
+.term2 .terminal-empty { position:absolute; inset:0; display:grid; place-items:center; text-align:center; padding:24px; }
+.term2 .terminal-empty[hidden] { display:none; }
+.term2 .terminal-empty div { display:flex; flex-direction:column; gap:8px; max-width:460px; }
+.term2 .terminal-empty b { font:600 15px/1.3 var(--font-ui); color:var(--os-text); }
+.term2 .terminal-empty span { font:400 13px/1.55 var(--font-ui); color:var(--os-dim); }
+/* The old big logo above the terminal is gone (it wasted height). */
+
+/* ---------- Command palette (Ctrl+K) ---------- */
+.palette-scrim { position:fixed; inset:0; z-index:900; display:flex; justify-content:center; align-items:flex-start; padding-top:12vh; background:rgb(2 3 5 / .62); }
+.palette { width:min(640px, 92vw); border:1px solid var(--os-line-2); border-radius:10px; background:#0B0D10; box-shadow:0 30px 80px rgb(0 0 0 / .7); overflow:hidden; }
+.palette input { width:100%; height:52px; padding:0 18px; border:0; border-bottom:1px solid var(--os-line); background:transparent; color:var(--os-text); font:500 16px/1 var(--font-ui); outline:none; }
+.palette input::placeholder { color:var(--os-faint); }
+.palette-list { max-height:min(52vh, 460px); overflow-y:auto; padding:6px; margin:0; list-style:none; }
+.palette-item { display:flex; align-items:center; gap:12px; padding:9px 12px; border-radius:7px; color:var(--os-text); cursor:pointer; }
+.palette-item[aria-selected="true"] { background:rgb(255 122 47 / .12); box-shadow:inset 2px 0 0 var(--os-orange); }
+.palette-item .pi-ico { width:18px; height:18px; display:grid; place-items:center; color:var(--os-dim); flex:none; }
+.palette-item .pi-ico img, .palette-item .pi-ico svg { width:16px; height:16px; object-fit:contain; }
+.palette-item .pi-name { font:500 13.5px/1.2 var(--font-ui); flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.palette-item .pi-kind { font:600 10px/1 var(--font-mono); letter-spacing:.12em; text-transform:uppercase; color:var(--os-faint); }
+.palette-empty { padding:18px; color:var(--os-dim); font:400 13px/1.4 var(--font-ui); }
+.palette-foot { display:flex; gap:16px; padding:8px 14px; border-top:1px solid var(--os-line); color:var(--os-faint); font:500 11px/1 var(--font-mono); }
+.palette-foot kbd { font:inherit; color:var(--os-dim); }
+
+/* ---------- Header strip: live resource readout (Workspace) ---------- */
+
+/* ---------- Calm Workspace (reviewed with GPT-6-Astra) ----------
+   Idle wires are quiet hairlines that do not move; only live wires animate. Decorative scanlines and ticks go. */
+.live-wire:not(.on):not(.to-note):not(.armed) .flow, .live-wire:not(.on):not(.to-note):not(.armed) .spark { animation:none !important; opacity:0 !important; }
+.live-wire:not(.on):not(.to-note):not(.armed) .glow { opacity:0 !important; }
+.live-wire:not(.on):not(.to-note):not(.armed) .line { opacity:.35; }
+.topbar::after, .topbar::before { animation:none !important; }
+body::after { display:none !important; } /* the full-screen overlay blend layer: costly and only decorative */
+
+/* ---------- Lighter glass: blur only on floating layers ----------
+   glass-all.css put a backdrop blur on every tile; that is the biggest GPU-memory cost. Tiles sit on a dark
+   ground anyway, so a solid tint looks the same. Popovers, the palette and the Sherlock card keep their blur. */
+.harness-cell, .model-node, .metric-card, .panel, .reports, .usage-glass, .resource-card, .agent-card, .home-strip, .note-panel {
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+}
+
+/* ---------- Rest mode: the window is hidden or minimized ---------- */
+body.at-rest *, body.at-rest *::before, body.at-rest *::after { animation-play-state:paused !important; transition:none !important; }
+
+@keyframes os-pulse { 0%,100% { opacity:1; } 50% { opacity:.35; } }
+@media (prefers-reduced-motion: reduce) { .engine-dot[data-kind="busy"] { animation:none; } }
+
+/* ---------- Calm wiring (Claude Code, 2026-12-02) ----------
+   Every AI has a wire to every model it could use. Drawn all at once they made a tangle, so idle wires are now
+   almost invisible; hovering an AI tile shows its choices; the live pair and Sherlock's busy links stay bright. */
+.live-wire.to-model.plug:not(.on):not(.armed) .line { opacity:.09 !important; }
+.live-wire.handoff.sherlock-link:not(.on) .line { opacity:.10 !important; }
+.live-wire.handoff.sherlock-link:not(.on) .dot { opacity:.25; }
+#ai-map:has(#cell-hermes:hover) .live-wire.h-hermes .line,
+#ai-map:has(#cell-claude:hover) .live-wire.h-claude .line,
+#ai-map:has(#cell-codex:hover) .live-wire.h-codex .line,
+#ai-map:has(#cell-antigravity:hover) .live-wire.h-antigravity .line,
+#ai-map:has(#cell-deepseek:hover) .live-wire.h-deepseek .line { opacity:.6 !important; transition:opacity .18s; }
+
+/* ── Light Sherlock (Claude Code, 2026-12-04): same look, much less drawing work ─────────────
+   #app in front of each rule makes it win over the older !important rules without touching them.
+   To undo one idea, delete its block. */
+
+/* 1. No glow filters on things that move. A filter is recomputed on every frame of the animation.
+      The wide, faint .glow line under each wire already gives the soft light, so the wires look almost the same. */
+#app .live-wire path, #app .rim-arcs, #app .rim-jm circle, #app .gauge-arc { filter:none !important; }
+#app .live-wire .glow { stroke-width:7; }
+/* The core's pulse and the disc's breathing used to animate a filter; now they animate cheap things only. */
+@keyframes core-pulse-big { 0%, 100% { transform:scale(.96); opacity:.85; } 50% { transform:scale(1.22); opacity:1; } }
+@keyframes core-disc-glow { 0%, 100% { stroke-opacity:.7; } 50% { stroke-opacity:1; } }
+@keyframes tac-disc-blue { 0%, 100% { stroke-opacity:.7; } 50% { stroke-opacity:1; } }
+
+/* 2. No frosted-glass blur. Every tile blurred what was behind it (22 px), redrawn whenever anything behind moved.
+      Floating panels get a nearly solid dark back instead, so text on them stays easy to read. */
+:root { --glass-blur:none; }
+#app *, #app *::before, #app *::after { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+#app :is(.modal, .model-pop, .toast, .brain-readout.open) { background-color:rgb(10 11 13 / .94) !important; }
+
+/* 6. Decorative loops play once too: the Sherlock logo rings and the glowing status lights and ports
+      run for the first seconds after Sherlock starts, then rest (motion-still, set in renderer.js).
+      Signals that tell you something (working dots, spinner, thinking dots, "starting" blink) keep moving. */
+body.motion-still #app :is(.jm *, .st-light.on, .port.on) { animation-play-state:paused !important; }

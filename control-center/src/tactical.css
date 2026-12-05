@@ -1,0 +1,104 @@
+/* Sherlock · Tactical layer (2026-11-22, Claude Code).
+   The user asked for a "tactical, military-grade tool" look. Built from the design repos he added
+   (tools/design-repos): design-taste "dark-tech" (one accent, hairlines, mono data, radius under 10px)
+   and the SpaceX DESIGN.md in awesome-design-md (austere black, uppercase condensed type, no decoration).
+   Rules kept from glass.css: orange = live / writing / Sherlock, blue = reading / listening, red = error.
+   Loaded last and only overrides. Roll back = remove the tactical.css import in renderer.js. */
+
+:root {
+  --tac-line:rgb(255 255 255 / .07);
+  --tac-grid:rgb(255 122 47 / .028);
+  --tac-grid-major:rgb(255 122 47 / .06);
+  --tac-bk:color-mix(in srgb, var(--accent, #FF7A2F) 70%, transparent);
+  --tac-bk-cool:color-mix(in srgb, var(--inhale, #5AA9FF) 75%, transparent);
+  --tac-fill:#07080A;
+  --tac-ok:#7BD88F;
+}
+
+/* ---------- 1. No page headers (asked: "remove this section from every page") ----------
+   The left panel and the orange tag in the top bar already say where you are, so the kicker,
+   the big title and the paragraph under it are gone on every page. Buttons and counts stay. */
+.page-head .page-kicker, .page-head h1, .page-head > div:first-child > p { display:none !important; }
+.page-head { margin-bottom:12px !important; align-items:center !important; min-height:0; }
+.page-head > div:first-child:not(:has(> :not(.page-kicker, h1, p))) { display:none; }
+.page-head:not(:has(.page-meta:not(:empty), > button, > a, > div:first-child > :not(.page-kicker, h1, p))) { display:none; }
+.page-head .page-meta { margin-left:auto; text-transform:uppercase; letter-spacing:.12em; font-size:11px !important; }
+
+/* ---------- 2. The second brain wakes BLUE when clicked (same as the phone) ----------
+   A click on the core opens Sherlock and adds .awake. The core then glows blue like the phone's listening circle. */
+.brain-graph.awake .brain-core .jm { --jm-c:var(--inhale, #5AA9FF); --jm-hi:#D6ECFF; }
+.brain-graph.awake .brain-core .core-glow { filter:hue-rotate(180deg) saturate(1.4); opacity:1; }
+.brain-graph.awake .brain-core .sherlock-disc { stroke:#9CCBFF; filter:drop-shadow(0 0 14px rgb(90 169 255 / .75)); animation:tac-disc-blue 2.4s ease-in-out infinite; }
+.brain-graph.awake .brain-core .sherlock-ring { stroke:#D6ECFF; }
+.brain-graph.awake .rim-arcs { stroke:#7DBBFF !important; filter:drop-shadow(0 0 6px var(--inhale, #5AA9FF)) !important; }
+.brain-graph.awake .rim-jm .rj-arc-a, .brain-graph.awake .rim-jm .rj-ring { stroke:var(--inhale, #5AA9FF); }
+.brain-graph.awake .rim-jm .rj-arc-b, .brain-graph.awake .rim-jm .rj-ticks { stroke:#BFE0FF; }
+@keyframes tac-disc-blue { 0%, 100% { filter:drop-shadow(0 0 10px rgb(90 169 255 / .45)); } 50% { filter:drop-shadow(0 0 28px rgb(90 169 255 / .95)); } }
+
+/* ---------- 3. Sherlock HQ in the left panel uses the Sherlock mark ---------- */
+.nav-icon .jm { width:24px !important; height:24px !important; }
+.nav-item:not(.active) .nav-icon .jm { --jm-t:1.6; opacity:.85; }
+
+/* ---------- 4. Tactical surface ---------- */
+/* A map grid: fine lines every 24px, a stronger line every 120px, like a plotting board. */
+.page-area {
+  background-image:
+    linear-gradient(var(--tac-grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--tac-grid-major) 1px, transparent 1px),
+    linear-gradient(var(--tac-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--tac-grid) 1px, transparent 1px) !important;
+  background-size:120px 120px, 120px 120px, 24px 24px, 24px 24px !important;
+  background-attachment:local !important;
+}
+
+/* Square, machined corners. */
+.panel, .harness-cell, .model-node, .home-strip, .usage-glass, .resource-card, .memory-note, .modal, input, select, textarea, button, .button-soft, .button-primary, .panel-action, .model-pill {
+  border-radius:2px !important;
+}
+
+/* Corner brackets on every panel: the target-frame look. Painted as background layers, so no layout change. */
+.panel, .usage-glass, .home-strip {
+  background-image:
+    linear-gradient(var(--tac-bk) 0 0), linear-gradient(var(--tac-bk) 0 0),
+    linear-gradient(var(--tac-bk) 0 0), linear-gradient(var(--tac-bk) 0 0),
+    linear-gradient(var(--tac-bk) 0 0), linear-gradient(var(--tac-bk) 0 0),
+    linear-gradient(var(--tac-bk) 0 0), linear-gradient(var(--tac-bk) 0 0),
+    var(--glass, linear-gradient(180deg, rgb(255 255 255 / .05), rgb(255 255 255 / .015))) !important;
+  background-size:10px 1px, 1px 10px, 10px 1px, 1px 10px, 10px 1px, 1px 10px, 10px 1px, 1px 10px, auto !important;
+  background-position:0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%, 0 0 !important;
+  background-repeat:no-repeat !important;
+}
+.panel:hover, .usage-glass:hover { --tac-bk:var(--bk-hot, #FFB27A); }
+
+/* Panel titles read like stencilled labels; small labels like instrument readouts. */
+.panel-head h2, .panel h2 { font-family:var(--font-display, 'Rajdhani') !important; font-weight:700 !important; letter-spacing:.16em !important; text-transform:uppercase; font-size:15px !important; }
+.panel-head small, .section-caption, .metric-label, .label { font-family:var(--font-mono, 'JetBrains Mono Variable') !important; font-size:10.5px !important; letter-spacing:.18em !important; }
+.panel-head small::before, .section-caption::before { content:'// '; color:var(--accent); opacity:.8; }
+
+/* Buttons: hard edges, uppercase, mono. The main one stays solid orange. */
+.button-primary, .button-soft, .panel-action { text-transform:uppercase; letter-spacing:.12em; font-family:var(--font-mono, monospace) !important; font-size:11px !important; font-weight:600 !important; }
+.button-soft, .panel-action { border:1px solid var(--line-strong, #3A3D42) !important; background:transparent !important; }
+.button-soft:hover, .panel-action:hover { border-color:var(--accent) !important; color:var(--accent) !important; }
+input, select, textarea { background:var(--tac-fill) !important; border:1px solid var(--line, #26282C) !important; font-family:var(--font-mono, monospace) !important; font-size:12px !important; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { border-color:var(--accent) !important; box-shadow:0 0 0 1px var(--accent), 0 0 14px rgb(255 122 47 / .25) !important; outline:none; }
+
+/* Left panel: a hardware rail with a lit edge on the active item. */
+.side-nav .nav-item { border-radius:0 !important; position:relative; }
+.side-nav .nav-item.active { background:linear-gradient(90deg, rgb(255 122 47 / .16), rgb(255 122 47 / .02)) !important; box-shadow:inset 2px 0 0 var(--accent), inset 0 1px 0 rgb(255 122 47 / .22), inset 0 -1px 0 rgb(255 122 47 / .22) !important; }
+.side-nav .nav-item > span:last-child { font-family:var(--font-display, 'Rajdhani') !important; font-weight:700 !important; letter-spacing:.14em; }
+
+/* Top bar: a status line under it, like a console header. */
+.topbar { box-shadow:0 1px 0 rgb(255 122 47 / .18), 0 6px 18px rgb(0 0 0 / .6); }
+
+/* Status lights: green = OK, orange = working, red = fault. Small square LEDs. */
+.led { border-radius:1px !important; }
+
+/* Numbers line up in columns, like a readout. */
+.page-meta, .metric-value, .usage-glass, time { font-variant-numeric:tabular-nums slashed-zero; }
+
+/* The brain: a reticle around the core when you rest on it. */
+.brain-core:hover .sherlock-disc, .brain-core:focus-visible .sherlock-disc { stroke-dasharray:6 3; }
+
+@media (prefers-reduced-motion: reduce) {
+  .brain-graph.awake .brain-core .sherlock-disc { animation:none; }
+}

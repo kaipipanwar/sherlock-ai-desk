@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- (2026-12-02) lets the app see if the phone is online, so the on-phone AI can take over offline. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Phone mode (2026-11-22): Sherlock can set alarms and timers. -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <!-- (2026-11-22 v2) "call Mom": find the number in contacts and start the call. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- Brightness, and do-not-disturb / silent mode (Android asks the user once for each). -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <queries>
+        <!-- (2026-11-22) the user's AI apps and Obsidian, so Sherlock can hand them a question or a note. -->
+        <package android:name="com.anthropic.claude" />
+        <package android:name="com.openai.chatgpt" />
+        <package android:name="com.google.android.apps.bard" />
+        <package android:name="md.obsidian" />
+        <package android:name="ai.offgridmobile" />
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="obsidian" /></intent>
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+        <!-- "Open WhatsApp": Sherlock finds apps by their name on the home screen. -->
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
+    </queries>
+    <!-- Plain http is allowed because Sherlock's phone server lives on the home Wi-Fi (no https there).
+         The app itself only opens home-network or Tailscale addresses, and in phone mode its own page
+         (assets/phone.html) plus fixed https addresses of free AIs. The on-phone AI is only ever 127.0.0.1
+         (this phone itself), so the existing usesCleartextTraffic setting already covers it. -->
+    <application
+        android:label="@string/app_name"
+        android:icon="@drawable/ic_sherlock"
+        android:roundIcon="@drawable/ic_sherlock"
+        android:usesCleartextTraffic="true"
+        android:allowBackup="false"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Pairing link from the laptop: sherlock://pair?link=... -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <!-- (2026-11-28) review fix 1: no BROWSABLE, so web pages cannot pair the phone; adb still works -->
+                <data android:scheme="sherlock" android:host="pair" />
+            </intent-filter>
+            <!-- (2026-11-22 v2) long press on the icon: "Talk to Sherlock". Android 14 needs the action listed here too. -->
+            <intent-filter>
+                <action android:name="com.sherlockaidesk.app.LISTEN" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity>
+        <!-- (2026-11-22 v2) The big Sherlock widget on the home screen. -->
+        <receiver android:name=".SherlockWidget" android:exported="true" android:label="Sherlock">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_sherlock_info" />
+        </receiver>
+        <!-- (2026-11-22 v2) Sherlock's hands: the screen helper. The user turns it on in Settings > Accessibility > Sherlock. -->
+        <service
+            android:name=".SherlockHands"
+            android:exported="true"
+            android:label="@string/hands_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/sherlock_hands" />
+        </service>
+    </application>
+</manifest>

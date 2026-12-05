@@ -1,0 +1,19 @@
+# Built or downloaded on each PC, never in git
+node_modules/
+control-center/dist/
+control-center/release/
+phone-app/app/build/
+phone-app/.gradle/
+phone-app/local.properties
+*.apk
+voice/.venv/
+voice/*.onnx
+voice/voices-*.bin
+__pycache__/
+# Secrets stay on the PC
+.env
+.env.*
+telegram.json
+kaggle.json
+*.keystore
+*.jks

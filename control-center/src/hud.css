@@ -1,0 +1,236 @@
+/* Sherlock · HUD redesign (2026-11-16), from the reference reels the user shared.
+   Base: reel 7 "Core Brain" (charcoal, warm white, ONE orange accent, thin circles, square panels, space).
+   Added: reel 6 agent rows, status badges and report cards; reel 1 tick rings, corner brackets, crosshair grid.
+   Rules: 90% of the screen stays neutral. Orange = working / the core. Cyan = reading / section labels.
+   Light only where something real happens. Square corners. Tracked capitals for labels, plain text for reading.
+   Loaded after styles.css: it only overrides. Roll back = remove the import in renderer.js. */
+
+/* ---------- 1. Tokens ---------- */
+:root:not([data-theme="light"]) {
+  --ground:#1B2026; --rail:#15191E; --surface:#191E24; --raised:#232931; --well:#12171C; --term-bg:#0F1317;
+  --line:#383E46; --line-soft:#2B3138; --line-strong:#58606A; --line-input:#6C747E;
+  --ink:#ECEAE4; --soft:#B6BCC2; --dim:#949CA5; --faint:#59616A;
+  --accent:#F59A5C; --on-accent:#1A1107;
+  --inhale:#94DCE3; --on-inhale:#0C2124;      /* read, listen, section labels */
+  --exhale:#F59A5C; --on-exhale:#1A1107;      /* write, speak, work = the orange */
+  --focus:#94DCE3;
+  --st-idle:#949CA5; --st-thinking:#C6B4FF; --st-working:#F59A5C; --st-sync:#8CCBFF; --st-error:#EF8C86; --ok:#A2CFB0;
+  --warn:#E8C878; --crit:#EF8C86; --info:#8CCBFF;
+  --wire-off:#30363D; --scrim:rgb(8 10 12 / .7);
+  --brain-ais:#8CB8E6; --brain-models:#94DCE3; --brain-memory:#BBA8F0; --brain-root:#949CA5; --obsidian:#BBA8F0;
+  --brain-projects:#E8C878; --brain-sherlock:#ECEAE4; --brain-reels:#E9A0B6; --brain-raw:#F59A5C; --brain-shaped:#8ED0D8;
+  --brain-insta:#E58FAA; --brain-yt:#E79A88; --brain-bot:#86BDE6;
+  --shadow-1:none; --shadow-2:0 16px 40px rgb(0 0 0 / .45); --shadow-3:0 24px 64px rgb(0 0 0 / .6);
+  --panel-bg:rgb(9 13 17 / .62);
+}
+:root {
+  --font-display:"Rajdhani","Bahnschrift","Segoe UI",sans-serif;
+  --r-xs:2px; --r-sm:2px; --r-md:3px; --r-lg:3px; --r-pill:2px;
+  --accent-wash:color-mix(in srgb, var(--accent) 10%, transparent);
+  --bk:var(--line-strong); --bk-len:9px;
+  --panel-bg:rgb(255 255 255 / .9);
+}
+
+/* ---------- 2. Ground: charcoal, a faint crosshair grid (reel 1), a soft vignette ---------- */
+body {
+  background:
+    radial-gradient(ellipse 70% 75% at 50% 43%, #1A2229 0%, rgb(13 18 23 / .9) 48%, #06090C 100%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='72' height='72'><path d='M36 32v8M32 36h8' stroke='%23ffffff' stroke-opacity='.07' stroke-width='1'/></svg>") 0 0 / 72px 72px,
+    var(--ground);
+}
+:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+::selection { background:color-mix(in srgb, var(--accent) 30%, transparent); }
+
+/* ---------- 3. Panels with corner brackets ---------- */
+.home-strip, .panel, .modal, .note-panel, .metric-card, .model-pop, .agent-card, .usage-glass, .resource-card, .sherlock-orb-card {
+  border-radius:0 !important;
+  border:1px solid var(--line-soft) !important;
+  background:
+    linear-gradient(var(--bk), var(--bk)) left top / var(--bk-len) 1px no-repeat,
+    linear-gradient(var(--bk), var(--bk)) left top / 1px var(--bk-len) no-repeat,
+    linear-gradient(var(--bk), var(--bk)) right top / var(--bk-len) 1px no-repeat,
+    linear-gradient(var(--bk), var(--bk)) right top / 1px var(--bk-len) no-repeat,
+    linear-gradient(var(--bk), var(--bk)) left bottom / var(--bk-len) 1px no-repeat,
+    linear-gradient(var(--bk), var(--bk)) left bottom / 1px var(--bk-len) no-repeat,
+    linear-gradient(var(--bk), var(--bk)) right bottom / var(--bk-len) 1px no-repeat,
+    linear-gradient(var(--bk), var(--bk)) right bottom / 1px var(--bk-len) no-repeat,
+    var(--panel-bg) !important;
+  background-origin:border-box !important;
+  box-shadow:none;
+}
+.modal, .model-pop, .note-panel, .sherlock-orb-card { --panel-bg:#181D23; box-shadow:var(--shadow-3); }
+.sherlock-orb-card .chat-messages { background:transparent !important; border-color:var(--line-soft) !important; border-radius:0 !important; }
+.send-button { background:var(--accent) !important; color:var(--on-accent) !important; border-radius:2px !important; }
+.mic-button { border-radius:2px !important; }
+/* the old breath tick is replaced by the brackets */
+.panel::before, .reports::before, .harness-cell::before, .model-node::before, .sherlock-orb-card::before, .modal::before, .note-panel::before, .usage-glass::before, .model-pop::before { display:none !important; }
+
+/* Section head: CYAN TRACKED LABEL · count ──────── (reel 6) */
+.hud-label { color:var(--inhale); font:600 13px/18px var(--font-display); letter-spacing:.24em; text-transform:uppercase; white-space:nowrap; }
+.hud-count { color:var(--dim); font:500 10.5px/16px var(--font-mono); letter-spacing:.1em; text-transform:uppercase; white-space:nowrap; }
+
+/* Headings everywhere: tracked capitals */
+.page-head h1, .panel-head h2, .note-head h3, .sherlock-name, .modal h2, .modal h3 { font-family:var(--font-display) !important; font-weight:600 !important; letter-spacing:.14em; text-transform:uppercase; }
+.panel-head small, .page-kicker, .metric-label, .label, .section-caption, .note-head small { color:var(--inhale) !important; font-family:var(--font-display) !important; font-weight:600 !important; font-size:12px !important; letter-spacing:.22em !important; text-transform:uppercase; }
+.metric-value { font-family:var(--font-display) !important; font-weight:500 !important; letter-spacing:.04em; }
+
+/* ---------- 4. Status badges (reel 6): rectangle, word always present ---------- */
+.chip, .status-chip { height:18px; padding:0 6px; gap:5px; border-radius:2px; font:500 10px/16px var(--font-mono); letter-spacing:.12em; text-transform:uppercase;
+  border:1px solid color-mix(in srgb, var(--state) 40%, transparent); background:transparent; color:var(--state); }
+.chip.st-working { background:var(--st-working); border-color:var(--st-working); color:var(--on-accent); font-weight:600; }
+.chip.st-working::before { background:var(--on-accent); }
+
+/* ---------- 5. Buttons, inputs, tabs ---------- */
+.button-primary, .button-soft, .button-danger, .voice-toggle, .sherlock-model-chip, .panel-action, .icon-button {
+  border-radius:2px !important; font-family:var(--font-display) !important; font-weight:600 !important; letter-spacing:.1em; text-transform:uppercase; }
+.button-primary { background:var(--accent) !important; color:var(--on-accent) !important; border:1px solid var(--accent) !important; }
+.button-primary:hover { background:color-mix(in srgb, var(--accent) 86%, #fff) !important; }
+.button-soft { background:transparent !important; border:1px solid var(--line-strong) !important; color:var(--ink) !important; }
+.button-soft:hover { background:rgb(255 255 255 / .06) !important; }
+input, select, textarea { border-radius:2px !important; }
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { background:var(--well) !important; border-color:var(--line) !important; }
+input:focus, select:focus, textarea:focus { border-color:var(--accent) !important; }
+.voice-toggle[aria-pressed="true"] { border-color:var(--accent) !important; color:var(--ink) !important; box-shadow:inset 0 -2px 0 var(--accent); }
+
+/* ---------- 6. Rail ---------- */
+.sidebar { background:rgb(16 19 23 / .9); border-right:1px solid var(--line-soft); }
+.brand-mark { color:var(--accent); filter:drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 45%, transparent)); }
+.nav-item { border-radius:0; color:var(--dim); font:600 11px/14px var(--font-display); letter-spacing:.14em; text-transform:uppercase; }
+.nav-item:hover { background:rgb(255 255 255 / .04); color:var(--ink); }
+.nav-item.active { background:linear-gradient(90deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent); color:var(--ink); }
+.nav-item.active::after { content:''; position:absolute; left:0; top:10px; bottom:10px; width:2px; background:var(--accent); box-shadow:0 0 8px var(--accent); }
+.nav-item.active .nav-icon { color:var(--accent); }
+.rail-sherlock { border-radius:0 !important; font-family:var(--font-display) !important; letter-spacing:.14em; text-transform:uppercase; }
+
+/* ---------- 7. Home grid: header / AIs + models | core | brain / reports ---------- */
+.page-area.home-mode > #page-overview { max-width:none; padding:12px 16px 12px; }
+.ai-map { height:100%; min-height:0; grid-template-columns:248px minmax(0,1fr) 312px; grid-template-rows:56px minmax(0,1fr) 124px;
+  grid-template-areas:"strip strip strip" "side core brain" "reports reports reports"; gap:14px 16px; }
+
+/* Header (reel 6): ● P R A N A   ORCHESTRATOR · ONLINE ............ 8 MODELS · 5 AIS · 65 NOTES · 17:51:09 */
+.home-strip { grid-area:strip; display:flex; align-items:center; justify-content:space-between; gap:20px; padding:0 18px; color:var(--dim); text-transform:none; letter-spacing:0; }
+.hud-title { display:flex; align-items:center; gap:14px; min-width:0; }
+.hud-dot { width:8px; height:8px; border-radius:50%; background:var(--accent); box-shadow:0 0 12px var(--accent); opacity:calc(.55 + .45 * var(--breath)); }
+.hud-name { color:var(--ink); font:700 26px/1 var(--font-display); letter-spacing:.34em; }
+.hud-sub { display:inline-flex; align-items:center; gap:8px; color:var(--inhale); font:600 12px/1 var(--font-display); letter-spacing:.26em; text-transform:uppercase; }
+.hud-sub .sep, .hud-stats .sep { color:var(--faint); }
+.hud-stats { display:flex; align-items:center; gap:10px; min-width:0; overflow:hidden; color:var(--dim); font:500 11px/16px var(--font-mono); letter-spacing:.1em; text-transform:uppercase; white-space:nowrap; }
+.hud-stats b { color:var(--ink); font-weight:600; }
+.hud-clock { color:var(--ink); font-variant-numeric:tabular-nums; letter-spacing:.08em; }
+.home-strip .strip-tide { margin-left:0; }
+.strip-tide[data-tide="exhale"] { color:var(--accent); }
+
+/* Left column: AIs (reel 6 agent list) then models */
+.harness-stage { grid-area:side; position:relative; z-index:2; min-height:0; display:flex; flex-direction:column; gap:4px; padding:10px 10px 8px; }
+.stage-glasses, .stage-models { grid-area:auto; flex:0 1 auto; gap:1px; padding:0; overflow-y:auto; }
+.stage-models { flex:1 1 0; min-height:0; }
+
+.harness-cell { --state:var(--st-idle); position:relative; display:block; padding:6px 8px 8px 6px; border:0; border-left:2px solid transparent; border-radius:0; background:transparent; box-shadow:none; }
+.harness-cell:hover { border-color:transparent; background:rgb(255 255 255 / .035); }
+.harness-cell.live { border:0; border-left:2px solid var(--accent); background:linear-gradient(90deg, color-mix(in srgb, var(--accent) 11%, transparent), transparent 85%); box-shadow:none; }
+.harness-cell.unavailable { opacity:.5; border-style:solid; }
+.harness-orb { grid-template-columns:18px 22px minmax(0,1fr) auto; grid-template-rows:auto; column-gap:8px; row-gap:0; color:var(--soft); }
+.harness-orb .harness-globe { grid-row:auto; }
+.harness-orb > .chip { grid-column:4; justify-self:end; }
+.row-index { color:var(--accent); font:500 10.5px/1 var(--font-mono); letter-spacing:.06em; opacity:.85; }
+.harness-globe { width:22px; height:22px; overflow:visible; border:0; border-radius:0; background:none; }
+.glass-logo img { width:17px; height:17px; filter:grayscale(1) brightness(1.9) contrast(.9); opacity:.85; }
+.harness-globe .glass-logo img[src$='sherlock.svg'] { width:19px; height:19px; }
+.harness-cell.live .glass-logo img, .harness-cell:hover .glass-logo img { filter:none; opacity:1; }
+.harness-name { color:var(--ink); font:600 14.5px/20px var(--font-display); letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.harness-cell .chip-logo { display:none; }
+.row-meter { position:absolute; left:54px; right:8px; bottom:2px; height:1px; background:var(--line-soft); }
+.row-meter::after { content:''; position:absolute; left:0; top:0; bottom:0; width:var(--fill, 0%); background:color-mix(in srgb, var(--soft) 55%, transparent); }
+.harness-cell.live .row-meter::after { background:var(--accent); }
+.harness-cell.empty .row-meter { display:none; }
+
+.model-node { --state:var(--st-idle); grid-template-columns:20px minmax(0,1fr) auto; grid-template-rows:auto; column-gap:8px; padding:3px 8px 3px 10px; border:0; border-left:2px solid transparent; border-radius:0; background:transparent; box-shadow:none; }
+.model-node:hover { border-color:transparent; background:rgb(255 255 255 / .035); }
+.model-node.live { border:0; border-left:2px solid var(--accent); background:linear-gradient(90deg, color-mix(in srgb, var(--accent) 10%, transparent), transparent 85%); box-shadow:none; }
+.model-node.unavailable { border-style:solid; opacity:.55; }
+.model-logo { grid-row:auto; width:18px; height:18px; border:0; background:none; }
+.model-logo img { width:14px; height:14px; filter:grayscale(1) brightness(1.9); opacity:.8; }
+.model-node.live .model-logo img, .model-node:hover .model-logo img { filter:none; opacity:1; }
+.model-label { font:600 14px/20px var(--font-display); letter-spacing:.08em; text-transform:uppercase; color:var(--soft); }
+.model-node.live .model-label { color:var(--ink); }
+.model-node > .chip { grid-column:3; grid-row:1; }
+.model-node .model-sub { display:none; }
+.model-node.live .model-sub { display:block; grid-column:2 / span 2; }
+
+/* ---------- 8. The core instrument ---------- */
+.orb-heart::before { inset:-30%; background:radial-gradient(closest-side, color-mix(in srgb, var(--orb-c) 26%, transparent), transparent 72%); }
+.orb-heart[data-state="idle"] { --orb-c:var(--accent); }
+.orb-heart[data-state="listening"] { --orb-c:var(--inhale); }
+.orb-heart[data-state="speaking"] { --orb-c:var(--accent); }
+@keyframes core-turn { to { transform:rotate(360deg); } }
+@keyframes spoke-flow { to { stroke-dashoffset:-16; } }
+
+/* ---------- 9. Second brain panel ---------- */
+.brain-stage { grid-area:brain; z-index:2; padding:10px 12px 10px; }
+.brain-field { margin-top:4px; }
+.brain-field::before { inset:6% 8%; background:radial-gradient(closest-side, color-mix(in srgb, var(--inhale) 6%, transparent), transparent); }
+.brain-note text { fill:var(--soft); font:500 10px var(--font-mono); stroke:#0D1216; }
+.brain-master text.master-label { fill:currentColor; font:600 12.5px var(--font-display); letter-spacing:.08em; text-transform:uppercase; stroke:#0D1216; stroke-width:3.5px; }
+.brain-master circle.core { fill:color-mix(in srgb, currentColor 7%, #171C21); stroke:currentColor; stroke-width:1; stroke-opacity:.75; }
+.brain-master circle.dot { fill:currentColor; filter:drop-shadow(0 0 4px currentColor); pointer-events:none; }
+.brain-master circle.ticks { display:inline; fill:none; stroke:currentColor; stroke-width:1; stroke-dasharray:1 3; opacity:.55; pointer-events:none; }
+.brain-master circle.ring { opacity:.25; }
+.brain-master circle.halo { opacity:calc(.15 + .15 * var(--breath)); }
+.brain-master image { filter:grayscale(1) brightness(1.15); opacity:.85; }
+.brain-master.open circle.core, .brain-master.pinned circle.core { fill:color-mix(in srgb, currentColor 18%, var(--well)); stroke-width:1.6; }
+.brain-master:hover image, .brain-master.open image { filter:none; }
+.brain-edge { stroke:var(--line); opacity:.6; }
+.brain-tether { stroke:var(--line-soft); }
+.brain-search { width:100%; flex:1 1 100%; }
+.brain-tools input, .brain-tools select, .brain-capture .button-soft { height:30px !important; min-height:30px !important; font-size:12.5px !important; }
+.brain-capture { width:100%; flex:1 1 100%; }
+.brain-capture-kind { flex:0 0 84px; }
+.brain-capture input { flex:1; width:auto; min-width:0; }
+.brain-capture .button-soft { flex:0 0 auto; }
+.brain-insta { flex:1 1 100%; }
+
+/* memory wires: only the lit ones show (the quiet grey web is gone) */
+.pulse { --c:var(--inhale); }
+.pulse.write { --c:var(--accent); }
+
+/* ---------- 10. Agent reports (reel 6 cards) ---------- */
+.reports { grid-area:reports; gap:6px; padding:10px 12px 12px; }
+.report-lines { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); grid-auto-rows:1fr; gap:10px; overflow:hidden; }
+.report-line { height:auto; flex:none; display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto 1fr; gap:2px 10px; align-content:start; padding:7px 12px 8px; border:0; border-left:2px solid var(--who, var(--c)); border-radius:0;
+  background:linear-gradient(90deg, color-mix(in srgb, var(--who, var(--c)) 9%, transparent), rgb(255 255 255 / .02)); color:var(--soft); font:400 12px/18px var(--font-ui); opacity:1 !important; }
+.report-line:hover { background:linear-gradient(90deg, color-mix(in srgb, var(--who, var(--c)) 16%, transparent), rgb(255 255 255 / .04)); }
+.report-line .who { color:var(--who, var(--c)); font:600 13px/18px var(--font-display); letter-spacing:.1em; text-transform:uppercase; }
+.report-line .when { color:var(--dim); font:400 11px/18px var(--font-mono); }
+.report-line .when b { color:var(--c); font-weight:500; }
+.report-line .what { grid-column:1 / -1; color:var(--ink) !important; font-size:13px; line-height:18px; white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.report-line.read { --c:var(--inhale); } .report-line.write { --c:var(--accent); } .report-line.error { --c:var(--st-error); } .report-line.info { --c:var(--soft); }
+.report-empty { grid-column:1 / -1; align-self:center; color:var(--dim); font:400 12px/18px var(--font-mono); letter-spacing:.04em; }
+
+/* Note panel sits over the brain column */
+.note-panel { top:70px; bottom:138px; width:min(400px, 40%); }
+
+/* ---------- 11. Sherlock drawer ---------- */
+.sherlock-orb-card { --bk:var(--accent); }
+.sherlock-name { font-size:20px !important; letter-spacing:.32em !important; }
+.sherlock-word { font-family:var(--font-mono); letter-spacing:.1em; text-transform:uppercase; font-size:11px; }
+
+/* ---------- 12. Reduced motion ---------- */
+
+/* Small windows: the brain column narrows, report cards drop to three */
+@media (max-width: 1240px) {
+  .ai-map { grid-template-columns:240px minmax(0,1fr) 300px; }
+  .report-lines { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+  .report-line:nth-child(4) { display:none; }
+}
+
+/* ---------- 13. Usage: round gauges replace the glasses (reel 1) ---------- */
+.tumbler.gauge { width:132px; height:132px; overflow:visible; }
+.gauge-ticks { fill:none; stroke:var(--faint); stroke-width:1; }
+.gauge-track { fill:none; stroke:var(--line-soft); stroke-width:3; }
+.gauge-arc { fill:none; stroke:var(--accent); stroke-width:3; stroke-linecap:butt; filter:drop-shadow(0 0 4px color-mix(in srgb, var(--accent) 55%, transparent)); }
+.gauge-inner { fill:none; stroke:var(--line-soft); stroke-dasharray:1 4; stroke-linecap:round; }
+.gauge-num { fill:var(--ink); font:500 30px var(--font-display); letter-spacing:.02em; }
+.gauge-pct { font-size:15px; fill:var(--dim); }
+.gauge-cap { fill:var(--dim); font:500 9px var(--font-mono); letter-spacing:.16em; text-transform:uppercase; }
+
+/* 4: a fine tick ring on each orbiting AI (GPT review) */

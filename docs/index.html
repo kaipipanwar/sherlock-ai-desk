@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sherlock AI Desk - one desk for all your AIs</title>
+<meta name="description" content="Free, open-source Windows app that runs Claude Code, Codex, Gemini CLI and local models side by side, shares one memory between them, and picks the cheapest AI that can do each job.">
+<style>
+  :root { --bg: #0b0d0f; --panel: #14181b; --line: #22272b; --text: #e8e6e3; --dim: #9aa0a6; --hot: #FF7A2F; --cool: #20beff; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 "Segoe UI", system-ui, sans-serif;
+    background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 64px 64px; background-attachment: fixed; }
+  a { color: var(--hot); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+  .logo { font: 700 15px/1 Consolas, monospace; letter-spacing: .18em; text-transform: uppercase; }
+  .logo b { color: var(--hot); }
+  nav a { color: var(--dim); text-decoration: none; margin-left: 22px; font-size: 15px; }
+  nav a:hover { color: var(--text); }
+  .hero { padding: 56px 0 40px; display: grid; gap: 28px; }
+  .tag { font: 13px Consolas, monospace; color: var(--cool); letter-spacing: .12em; text-transform: uppercase; }
+  h1 { font-size: clamp(36px, 6vw, 64px); line-height: 1.05; margin: 0; letter-spacing: -.02em; max-width: 14ch; }
+  h1 em { font-style: normal; color: var(--hot); }
+  .lead { font-size: 20px; color: var(--dim); max-width: 60ch; margin: 0; }
+  .cta { display: flex; gap: 14px; flex-wrap: wrap; }
+  .btn { display: inline-block; padding: 14px 22px; font-weight: 600; text-decoration: none; border: 1px solid var(--hot); }
+  .btn.main { background: var(--hot); color: #111; }
+  .btn.ghost { color: var(--text); border-color: #3a4147; background: rgba(20,24,27,.8); }
+  .btn:hover { filter: brightness(1.1); }
+  .small { font-size: 14px; color: var(--dim); }
+  .shot { border: 1px solid #2c3236; box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(255,122,47,.08); width: 100%; height: auto; display: block; }
+  section { padding: 56px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 32px; margin: 0 0 8px; letter-spacing: -.01em; }
+  .sub { color: var(--dim); margin: 0 0 32px; max-width: 65ch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .card { background: rgba(20,24,27,.92); border: 1px solid var(--line); padding: 22px; }
+  .card h3 { margin: 0 0 6px; font-size: 18px; }
+  .card p { margin: 0; color: var(--dim); font-size: 15.5px; }
+  .card .k { font: 12px Consolas, monospace; color: var(--hot); letter-spacing: .12em; text-transform: uppercase; display: block; margin-bottom: 10px; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+  .steps figure { margin: 0; }
+  .steps figcaption { font-size: 15px; color: var(--dim); margin-top: 10px; }
+  .steps figcaption b { color: var(--text); }
+  video { width: 100%; border: 1px solid #2c3236; background: #000; display: block; }
+  ol.how { padding-left: 22px; max-width: 70ch; }
+  ol.how li { margin-bottom: 10px; }
+  code { font: 14.5px Consolas, monospace; background: #1b2024; padding: 2px 6px; border: 1px solid var(--line); }
+  .note { border-left: 3px solid var(--hot); padding: 12px 16px; background: rgba(255,122,47,.07); max-width: 75ch; }
+  footer { padding: 40px 0 60px; color: var(--dim); font-size: 14px; border-top: 1px solid var(--line); }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><b>●</b> Sherlock AI Desk</div>
+    <nav><a href="#what">What it does</a><a href="#tour">Tour</a><a href="#start">Get it</a><a href="https://github.com/kaipipanwar/sherlock-ai-desk">GitHub</a></nav>
+  </header>
+
+  <div class="hero">
+    <span class="tag">// Free and open source · Windows · MIT</span>
+    <h1>One desk for <em>all your AIs.</em></h1>
+    <p class="lead">Sherlock runs Claude Code, Codex, Gemini CLI and AI models on your own PC side by side. They share one memory,
+      and for every job Sherlock picks the cheapest AI that can do it well.</p>
+    <div class="cta">
+      <a class="btn main" href="https://github.com/kaipipanwar/sherlock-ai-desk/releases/latest">Download for Windows</a>
+      <a class="btn ghost" href="Sherlock-AI-Desk-Guide.pdf">Read the guide (PDF)</a>
+    </div>
+    <p class="small">About 130 MB. Installs for your Windows user only, no admin password. A setup wizard walks you through the rest.</p>
+    <img class="shot" src="img/9-main.png" width="1280" height="800" alt="Sherlock's main screen: a message box to give Sherlock a task, counters for tasks, tokens and savings, and the list of AI helpers.">
+  </div>
+
+  <section id="what">
+    <h2>What it does</h2>
+    <p class="sub">Each AI is good at something. Sherlock lets you use all of them from one place, without paying top price for easy work.</p>
+    <div class="grid">
+      <div class="card"><span class="k">Orchestrator</span><h3>Give one task, get it done</h3><p>Type a task. Sherlock picks the AI for it, starting cheap and going stronger only when the answer is weak. A list runs as separate jobs side by side.</p></div>
+      <div class="card"><span class="k">Terminals</span><h3>Every AI terminal in one window</h3><p>Claude Code, Codex, Gemini CLI and more, each in its own tab. Watch them work, switch with one click.</p></div>
+      <div class="card"><span class="k">Shared memory</span><h3>A second brain they all read</h3><p>One folder of plain Markdown notes (opens in Obsidian). Every AI reads the rules and saves what it learned, linked to the rest.</p></div>
+      <div class="card"><span class="k">Private</span><h3>Private words stay on your PC</h3><p>Mark words as private (your name, your town, health words). Any message with one of them only goes to a model on your own PC.</p></div>
+      <div class="card"><span class="k">Free AIs</span><h3>Free keys, used well</h3><p>Groq, NVIDIA, Mistral, Gemini and OpenRouter all give free keys. Paste them once; Sherlock spreads the work over them.</p></div>
+      <div class="card"><span class="k">Voice and phone</span><h3>Talk to it, from anywhere</h3><p>A local voice that speaks and listens on your PC, a phone app on the same Wi-Fi, and your own Telegram bot.</p></div>
+    </div>
+  </section>
+
+  <section id="tour">
+    <h2>A 40-second tour</h2>
+    <p class="sub">The setup wizard on first start: about five minutes, and every answer can be changed later.</p>
+    <video controls preload="metadata" poster="img/1-welcome.png" src="Sherlock-AI-Desk-tour.mp4"></video>
+    <div class="steps" style="margin-top:32px">
+      <figure><img class="shot" src="img/3-this-pc.png" width="1280" height="800" loading="lazy" alt="The wizard checks the graphics card, memory and disk and says which local model fits."><figcaption><b>It checks your PC</b> and says which local model fits your graphics card.</figcaption></figure>
+      <figure><img class="shot" src="img/4-tools.png" width="1280" height="800" loading="lazy" alt="The Tools step lists Node.js, Obsidian, Ollama, Python, the voice, Git and AI terminals with Installed, Install and Download buttons."><figcaption><b>It finds what is missing</b> and gives a Download, Install or Make an account button for each.</figcaption></figure>
+      <figure><img class="shot" src="img/5-free-ai.png" width="1280" height="800" loading="lazy" alt="The Free AI step links to Groq, NVIDIA, Mistral, Gemini and OpenRouter key pages and has a box to paste keys."><figcaption><b>Free cloud AIs:</b> open a site, make a key, paste it. Sherlock tests it first.</figcaption></figure>
+      <figure><img class="shot" src="img/6-phone.png" width="1280" height="800" loading="lazy" alt="The Phone step shows the link to open on the phone and a button to send it over a USB cable."><figcaption><b>Your phone:</b> open one link on the same Wi-Fi, or send it over a USB cable.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="start">
+    <h2>Get it</h2>
+    <ol class="how">
+      <li>Download <code>Sherlock-AI-Desk-Setup.exe</code> from the <a href="https://github.com/kaipipanwar/sherlock-ai-desk/releases/latest">Releases page</a> and run it.</li>
+      <li>Windows may say "Windows protected your PC", because the installer is not signed yet. Click <b>More info</b>, then <b>Run anyway</b>.</li>
+      <li>Sherlock opens with the setup wizard. Follow it; skip anything you do not need.</li>
+      <li>Give Sherlock a task in the message box.</li>
+    </ol>
+    <p class="note">From the code instead: install <a href="https://nodejs.org/en/download">Node.js</a> (LTS), download the code from GitHub and double-click <code>Start Sherlock.cmd</code>.</p>
+    <p class="small">Needs Windows 10 or 11. A graphics card with 8 GB is enough for a 9B model on your PC; without one, Sherlock uses the free cloud AIs. Claude Code needs a paid Claude plan or an API key; Gemini CLI is free with a Google account.</p>
+  </section>
+
+  <footer>
+    Sherlock AI Desk is free and open source under the MIT licence. Made by Khayam Panwar, with help from the AIs it runs.
+    · <a href="https://github.com/kaipipanwar/sherlock-ai-desk">Code on GitHub</a>
+    · <a href="https://github.com/kaipipanwar/sherlock-ai-desk/issues">Report a problem</a>
+  </footer>
+</div>
+</body>
+</html>

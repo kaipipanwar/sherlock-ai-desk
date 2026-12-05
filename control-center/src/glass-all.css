@@ -1,0 +1,194 @@
+/* Sherlock · Glass on every tile (2026-11-22, Claude Code).
+   asked: "I want every tile in this app and the phone app to be glass, not just a tile."
+   v2 (same day): "softer, more glassiness, more clear and shinier, with less light on it".
+   So: less white fill (clearer), a thin sharp diagonal reflection (shine), a crisp thin top edge,
+   and a weaker overall glow. The tactical corner brackets stay on top.
+   Colour rules are unchanged: orange = live / writing, blue = reading, red = error.
+   Loaded last and only overrides. Roll back = remove the glass-all.css import in renderer.js.
+   The phone has the same glass in phone-app/tactical-phone.snippet.css. */
+
+:root {
+  /* Two layers: a thin diagonal reflection streak, and a faint wash from the top edge */
+  /* v4 (2026-11-22): "a little bit less light, not much" -> about 15% less */
+  --glass-shine:linear-gradient(115deg, transparent 0 14%, rgb(255 255 255 / .03) 17%, rgb(255 255 255 / .0075) 24%, transparent 30%, transparent 62%, rgb(255 255 255 / .013) 66%, transparent 72%);
+  --glass-fill:linear-gradient(180deg, rgb(255 255 255 / .024) 0, rgb(255 255 255 / .006) 38%, transparent 70%);
+  --glass-tint:rgb(8 9 11 / .2);  /* very little colour of its own, so it looks clear */
+  --glass-edge:rgb(255 255 255 / .08);
+  --glass-edge-top:rgb(255 255 255 / .12); /* v4 (2026-11-22): a little less light again */
+  --glass-blur:blur(22px) saturate(1.5);
+  --glass-shadow:
+    inset 0 1px 0 rgb(255 255 255 / .12),      /* a thin, sharp shine on the top edge */
+    inset 0 0 0 1px rgb(255 255 255 / .02),    /* the glass thickness all round */
+    inset 0 -16px 26px -18px rgb(0 0 0 / .5),  /* the glass is a little thicker at the bottom */
+    0 12px 30px rgb(0 0 0 / .55);              /* it floats over the grid */
+  --glass:var(--glass-fill); /* tactical.css and glass.css paint with --glass, so they pick this up */
+}
+
+/* Every tile on every page */
+.panel, .home-strip, .harness-cell, .model-node, .usage-glass, .metric-card, .council-card, .project-card, .sherlock-orb-card, .modal, .note-panel, .hq-helper, .rail-sherlock, .model-pop, .toast {
+  border:1px solid var(--glass-edge) !important;
+  border-top-color:var(--glass-edge-top) !important;
+  -webkit-backdrop-filter:var(--glass-blur) !important; backdrop-filter:var(--glass-blur) !important;
+  box-shadow:var(--glass-shadow) !important;
+  background-image:
+    linear-gradient(var(--tac-bk) 0 0), linear-gradient(var(--tac-bk) 0 0),
+    linear-gradient(var(--tac-bk) 0 0), linear-gradient(var(--tac-bk) 0 0),
+    linear-gradient(var(--tac-bk) 0 0), linear-gradient(var(--tac-bk) 0 0),
+    linear-gradient(var(--tac-bk) 0 0), linear-gradient(var(--tac-bk) 0 0),
+    var(--glass-shine), var(--glass-fill) !important;
+  background-size:10px 1px, 1px 10px, 10px 1px, 1px 10px, 10px 1px, 1px 10px, 10px 1px, 1px 10px, auto, auto !important;
+  background-position:0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%, 0 0, 0 0 !important;
+  background-repeat:no-repeat !important;
+  background-color:var(--glass-tint) !important;
+}
+/* Small round tiles keep their round shape and get no brackets (they would sit outside the curve) */
+.model-node { --tac-bk:transparent; }
+
+/* Tiles that float over other things (Sherlock card, modal) need a darker glass so text stays easy to read */
+.sherlock-orb-card, .modal, .note-panel, .model-pop, .toast { --glass-tint:rgb(10 11 13 / .78); }
+/* Small tiles inside a panel: brackets would crowd them, the glass is enough */
+.hq-helper, .rail-sherlock { --tac-bk:transparent; }
+.hq-helper.on { --glass-tint:color-mix(in srgb, var(--accent) 12%, rgb(8 9 11 / .2)); border-color:color-mix(in srgb, var(--accent) 38%, var(--glass-edge)) !important; }
+
+/* Hover: the reflection gets a little brighter, as if you tilted the glass */
+.panel:hover, .harness-cell:hover, .usage-glass:hover, .metric-card:hover, .council-card:hover, .project-card:hover, .hq-helper:hover {
+  border-top-color:rgb(255 255 255 / .28) !important;
+  --glass-shine:linear-gradient(115deg, transparent 0 14%, rgb(255 255 255 / .08) 17%, rgb(255 255 255 / .022) 24%, transparent 30%, transparent 62%, rgb(255 255 255 / .035) 66%, transparent 72%);
+}
+
+/* Live tiles keep their orange tint, now under the glass */
+.harness-cell.live, .model-node.live {
+  --glass-tint:color-mix(in srgb, var(--accent) 13%, rgb(8 9 11 / .2));
+  border-color:color-mix(in srgb, var(--accent) 38%, var(--glass-edge)) !important;
+}
+/* The status pings still glow round the glass */
+.harness-cell.ping-write { box-shadow:var(--glass-shadow), 0 0 0 1px var(--accent), 0 0 22px color-mix(in srgb, var(--accent) 45%, transparent) !important; }
+.harness-cell.ping-read { box-shadow:var(--glass-shadow), 0 0 0 1px var(--inhale), 0 0 22px color-mix(in srgb, var(--inhale) 45%, transparent) !important; }
+
+/* Rows inside a glass panel (notes, agents, devices) stay rows, but light up as glass when you point at them */
+.memory-note:hover, .agent-card:hover, .device-row:hover, .resource-card:hover {
+  background:linear-gradient(115deg, rgb(255 255 255 / .05), rgb(255 255 255 / .012)) !important;
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .12);
+}
+
+/* ---------- Orange glass buttons (2026-11-22, Claude Code) ----------
+   asked: "make every orange solid button a very light orange glass see-through button with the same
+   consistency as the glass of the tiles, fonts solid orange and the border solid orange like the fonts."
+   Same glass recipe as the tiles (shine + fill + blur + top-edge shine), with a very light orange tint.
+   Roll back = glass-all.css.bak-orange-glass-20261122. */
+.button-primary, .send-button {
+  --btn-tint:color-mix(in srgb, var(--accent) 10%, rgb(8 9 11 / .2));
+  color:var(--accent) !important;
+  border:1px solid var(--accent) !important;
+  background-color:var(--btn-tint) !important;
+  background-image:var(--glass-shine), var(--glass-fill) !important;
+  -webkit-backdrop-filter:var(--glass-blur) !important; backdrop-filter:var(--glass-blur) !important;
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .15), inset 0 -10px 18px -14px rgb(0 0 0 / .5) !important;
+  transition:background-color .2s, box-shadow .2s, transform .1s;
+}
+.send-button svg { color:var(--accent); stroke:currentColor; }
+.button-primary:hover:not(:disabled), .send-button:hover:not(:disabled) {
+  --btn-tint:color-mix(in srgb, var(--accent) 18%, rgb(8 9 11 / .2));
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .22), 0 0 14px color-mix(in srgb, var(--accent) 28%, transparent) !important;
+}
+@media (prefers-reduced-motion: reduce) { .button-primary, .send-button { transition:none; } }
+
+/* ---------- Mouse pointer with a very thin black edge (2026-11-22) ----------
+   A white arrow with a 1px black outline, so it stays easy to see on the glass.
+   Clickable things keep the normal hand, and text boxes keep the text bar. */
+/* 2026-11-23: white cursor removed, so the Windows Sherlock Orange Glass cursor shows here too */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, [contenteditable="true"] { cursor:text; }
+
+/* v2 (2026-11-22): "not just the buttons but headings like Terminal ... all of them".
+   The orange section tag in the top bar and the solid "working" chip become orange glass too. */
+#page-title, .chip.st-working {
+  color:var(--accent) !important;
+  background-color:color-mix(in srgb, var(--accent) 10%, rgb(8 9 11 / .2)) !important;
+  background-image:var(--glass-shine), var(--glass-fill) !important;
+  -webkit-backdrop-filter:var(--glass-blur) !important; backdrop-filter:var(--glass-blur) !important;
+}
+/* The tag has cut corners, so its border is drawn inside and follows the cut */
+#page-title { box-shadow:inset 0 0 0 1px var(--accent), inset 0 1px 0 rgb(255 255 255 / .15), 0 0 16px color-mix(in srgb, var(--accent) 18%, transparent) !important; }
+#page-title[data-idx]::before { color:color-mix(in srgb, var(--accent) 65%, transparent) !important; }
+.chip.st-working { border:1px solid var(--accent) !important; box-shadow:inset 0 1px 0 rgb(255 255 255 / .15) !important; }
+.chip.st-working::before { background:var(--accent) !important; }
+
+/* ---------- Thin light orange edges + black text on hover (2026-11-22, Claude Code) ----------
+   asked: "make the boundaries of every orange object very thin and light, and on hover the fonts
+   should turn black to be visible". The edge is a hairline at low strength; on hover the glass fills
+   with orange so black text reads clearly. Roll back = glass-all.css.bak-thin-edge-20261122. */
+:root { --thin-edge:rgb(255 122 47 / .32); }
+.button-primary, .send-button, .chip.st-working { border:1px solid var(--thin-edge) !important; }
+#page-title { box-shadow:inset 0 0 0 1px var(--thin-edge), inset 0 1px 0 rgb(255 255 255 / .12) !important; }
+.harness-cell.live, .model-node.live, .hq-helper.on { border-color:var(--thin-edge) !important; }
+.button-primary:hover:not(:disabled), .send-button:hover:not(:disabled), #page-title:hover, .chip.st-working:hover {
+  --btn-tint:rgb(255 122 47 / .92);
+  color:#000 !important;
+  background-color:rgb(255 122 47 / .92) !important;
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .3), 0 0 14px rgb(255 122 47 / .3) !important;
+}
+.button-primary:hover:not(:disabled) *, .send-button:hover:not(:disabled) svg, #page-title:hover *, .chip.st-working:hover * { color:#000 !important; }
+#page-title:hover[data-idx]::before { color:rgb(0 0 0 / .6) !important; }
+.chip.st-working:hover::before { background:#000 !important; }
+/* The dark glass layer sat on top of the orange; on hover the orange goes into that layer so black text reads */
+.button-primary:hover:not(:disabled), .send-button:hover:not(:disabled), #page-title:hover, .chip.st-working:hover {
+  background-image:var(--glass-shine), linear-gradient(rgb(255 122 47 / .92), rgb(255 122 47 / .92)) !important;
+}
+
+/* ---------- Page tags back to solid orange, black text (2026-11-22, Claude Code) ----------
+   asked: "make the page tags same as before solid orange with black fonts, only keep glass to the buttons".
+   Also: glass light lowered about 15% again (v5). Roll back = glass-all.css.bak-solid-tag-20261122. */
+#page-title, #page-title:hover {
+  color:var(--tag-ink, #140800) !important;
+  background:var(--tag-bg, #FF7A2F) !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+  box-shadow:0 0 22px color-mix(in srgb, var(--tag-bg, #FF7A2F) 45%, transparent) !important;
+}
+#page-title *, #page-title:hover * { color:var(--tag-ink, #140800) !important; }
+#page-title[data-idx]::before, #page-title:hover[data-idx]::before { color:var(--tag-dim, rgb(20 8 0 / .62)) !important; }
+
+/* The "working" chip is solid orange with black text again too (2026-11-22, asked: "make the working chip solid orange too") */
+.chip.st-working, .chip.st-working:hover {
+  color:#140800 !important;
+  background:#FF7A2F !important;
+  border:1px solid #FF7A2F !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+  box-shadow:none !important;
+}
+.chip.st-working *, .chip.st-working:hover * { color:#140800 !important; }
+.chip.st-working::before, .chip.st-working:hover::before { background:#140800 !important; }
+
+/* ---------- Only the tile under the pointer lights up (2026-11-22, Claude Code) ----------
+   asked: "where there are sub tiles inside a master tile, the master tile should not be glowing,
+   only the sub tile's glass should glow; the master tile lights only when the hover is not on a sub tile".
+   Two fixes: (1) each tile keeps its own resting light, so a lit master no longer passes its light down
+   to the sub tiles; (2) a master tile goes back to rest while the pointer is on one of its sub tiles.
+   Roll back = glass-all.css.bak-subtile-hover-20261122. */
+:root {
+  --glass-shine-rest:linear-gradient(115deg, transparent 0 14%, rgb(255 255 255 / .03) 17%, rgb(255 255 255 / .0075) 24%, transparent 30%, transparent 62%, rgb(255 255 255 / .013) 66%, transparent 72%);
+  --tac-bk-rest:color-mix(in srgb, var(--accent, #FF7A2F) 70%, transparent);
+}
+/* (1) A tile that is not itself under the pointer stays at rest, even inside a lit master tile */
+:is(.panel, .glass-tile, .home-strip, .harness-cell, .usage-glass, .metric-card, .council-card, .project-card, .hq-helper, .model-node):not(:hover) {
+  --glass-shine:var(--glass-shine-rest);
+}
+:is(.panel, .glass-tile, .home-strip, .harness-cell, .usage-glass, .metric-card, .council-card, .project-card):not(:hover) {
+  --tac-bk:var(--tac-bk-rest); --bk:var(--line-strong); --bk-len:9px;
+}
+/* (2) A master tile with the pointer on one of its sub tiles goes back to rest */
+:is(.panel, .glass-tile, .home-strip, .usage-glass, .metric-card, .council-card, .project-card):has(:is(.panel, .glass-tile, .home-strip, .harness-cell, .usage-glass, .metric-card, .council-card, .project-card, .hq-helper, .model-node):hover) {
+  border-top-color:var(--glass-edge-top) !important;
+  --glass-shine:var(--glass-shine-rest);
+  --tac-bk:var(--tac-bk-rest); --bk:var(--line-strong); --bk-len:9px;
+}
+
+/* Spy mode (Claude Code, 2026-11-28): one incognito button; purple = Heretic, uncensored, this PC only. */
+.spy-toggle svg { flex:0 0 auto; }
+/* (2026-12-01) Deep Think: Qwen 27B on this PC */
+.deep-toggle svg { flex:0 0 auto; }
+.voice-toggle.deep-toggle[aria-pressed="true"] { color:#d9f99d !important; border-color:#65a30d !important; background:rgba(54,83,20,.45) !important; box-shadow:inset 0 -2px 0 #a3e635, 0 0 10px rgba(132,204,22,.35) !important; }
+.voice-toggle.spy-toggle[aria-pressed="true"] { color:#e9d5ff !important; border-color:#a855f7 !important; background:rgba(88,28,135,.45) !important; box-shadow:inset 0 -2px 0 #c084fc, 0 0 10px rgba(168,85,247,.35) !important; }
+.sherlock-orb-card.spy-mode { box-shadow:0 0 0 1px #a855f7, 0 0 22px rgba(168,85,247,.35) !important; }
+.sherlock-orb-card.spy-mode .chat-messages { background:linear-gradient(180deg, rgba(46,16,101,.30), rgba(10,6,20,.15)); }
+.sherlock-orb-card.spy-mode .chat-line.spy-line.sherlock { border-left:2px solid #a855f7; }
+.sherlock-orb-card.spy-mode #chat-input::placeholder { color:#c4b5fd; }

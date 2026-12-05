@@ -1,0 +1,913 @@
+/* Sherlock · Circuit brain + glass tiles (2026-11-16), from the reels the user picked:
+   reel 2 (black ground, glass tiles, radial segment ring, blue + red/orange status) and
+   reel 4 "CIRCUIT" (the orange core, a sphere of small bright dots, thin stepped traces, white labelled nodes).
+   Rule: nothing is only for looks. Every colour means something:
+     orange = writing / live / the Sherlock core · blue = reading / an open group · red = error · white = a master.
+   Loaded after hud.css and only overrides. Roll back = remove the glass.css import in renderer.js. */
+
+/* ---------- 1. Tokens: black ground ---------- */
+:root:not([data-theme="light"]) {
+  --ground:#000; --rail:#050505; --surface:#0B0B0C; --raised:#141416; --well:#08090A; --term-bg:#050506;
+  --line:#26282C; --line-soft:#1A1C1F; --line-strong:#3A3D42;
+  --ink:#EFEAE3; --soft:#B9B4AD; --dim:#7F848B; --faint:#4A4E54;
+  --accent:#FF7A2F; --on-accent:#140800;
+  --exhale:#FF7A2F; --inhale:#5AA9FF; --on-inhale:#00121F; --focus:#5AA9FF;
+  --st-working:#FF7A2F; --st-error:#FF5148; --crit:#FF5148;
+  --glass:linear-gradient(180deg, rgb(255 255 255 / .06), rgb(255 255 255 / .018));
+  --glass-line:rgb(255 255 255 / .09); --glass-top:rgb(255 255 255 / .16);
+  --panel-bg:rgb(255 255 255 / .03);
+}
+body { background:#000 !important; }
+
+/* ---------- 2. Glass tiles (reel 2) ---------- */
+/* The short bar on a tile's top-left edge is its status: grey idle, orange live/writing, blue reading, red error. */
+.home-strip, .harness-cell, .model-node, .report-line, .note-panel, .reports {
+  --tile:transparent; /* no state, no bar */
+  position:relative; border-radius:6px !important;
+  border:1px solid var(--glass-line) !important; border-top-color:var(--glass-top) !important;
+  background:var(--glass) !important;
+  -webkit-backdrop-filter:blur(14px) saturate(1.15); backdrop-filter:blur(14px) saturate(1.15);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .04), 0 10px 28px rgb(0 0 0 / .55) !important;
+}
+.home-strip::after, .harness-cell::after, .model-node::after, .report-line::after {
+  content:''; position:absolute; left:10px; top:-1px; width:22px; height:2px; border-radius:0 0 2px 2px; background:var(--tile); pointer-events:none;
+}
+.reports { background:transparent !important; border:0 !important; box-shadow:none !important; -webkit-backdrop-filter:none; backdrop-filter:none; }
+.note-panel { --panel-bg:#0B0B0D; background:rgb(12 12 14 / .92) !important; }
+
+/* ---------- 3. Home grid (2026-11-16 v2): strip / AIs -> models -> brain / one small bar ---------- */
+/* No right column any more. AIs, then a column of models, then the brain: the live lines run left to right. */
+.page-area.home-mode > #page-overview { padding:12px 14px; }
+.ai-map { grid-template-columns:450px minmax(0,1fr); grid-template-rows:52px minmax(0,1fr) 38px;
+  grid-template-areas:"strip strip" "side brain" "bar bar"; gap:12px 14px; }
+.home-strip { padding:0 18px; }
+.hud-sub, .hud-label { color:var(--soft); }
+.hud-online { color:var(--accent); }
+.strip-tide[data-tide="inhale"] { color:var(--inhale); }
+
+/* Left: AI tiles in one column, model tiles in a second column, with a clear gap for the lines between them */
+.harness-stage { grid-area:side; display:grid; grid-template-columns:minmax(0,1fr) 150px; grid-template-rows:auto minmax(0,1fr); column-gap:64px; row-gap:8px; align-items:start; min-height:0; padding:0; background:none !important; border:0 !important; box-shadow:none !important; }
+.harness-stage > .stage-glasses { grid-column:1; grid-row:2; }
+.harness-stage > .stage-models { grid-column:2; grid-row:2; }
+.stage-glasses { display:flex; flex-direction:column; gap:7px; overflow:visible; padding:0; }
+.harness-cell { padding:9px 10px 11px 8px; border-left:1px solid var(--glass-line) !important; transition:box-shadow .3s; }
+.harness-cell:hover { background:linear-gradient(180deg, rgb(255 255 255 / .09), rgb(255 255 255 / .03)) !important; }
+.harness-cell.live { --tile:var(--accent); background:linear-gradient(180deg, color-mix(in srgb, var(--accent) 14%, transparent), rgb(255 255 255 / .02)) !important; border-color:color-mix(in srgb, var(--accent) 35%, var(--glass-line)) !important; }
+.harness-cell.using-read { --tile:var(--inhale); }
+.harness-cell.using-write { --tile:var(--accent); }
+.harness-cell.using-task { --tile:var(--inhale); }
+.harness-cell.unavailable { --tile:var(--st-error); }
+.harness-cell .row-index { color:var(--dim); }
+.harness-cell.live .row-index { color:var(--accent); }
+.cell-now { display:block; margin:3px 0 0 48px; overflow:hidden; color:var(--inhale); font:500 10.5px/14px var(--font-mono); letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; text-overflow:ellipsis; }
+.cell-now.write { color:var(--accent); }
+.harness-cell .row-meter { left:56px; right:10px; bottom:4px; }
+.harness-cell.ping-write { box-shadow:0 0 0 1px var(--accent), 0 0 22px color-mix(in srgb, var(--accent) 45%, transparent) !important; }
+.harness-cell.ping-read { box-shadow:0 0 0 1px var(--inhale), 0 0 22px color-mix(in srgb, var(--inhale) 45%, transparent) !important; }
+.chip.st-working { background:var(--accent); border-color:var(--accent); }
+
+/* Models: one column, centred beside the AIs; each tile is a rounded node the lines plug into */
+.stage-models { display:flex; flex-direction:column; gap:8px; align-self:center; overflow-y:auto; overflow-x:visible; padding:0; max-height:100%; }
+.model-node { flex:0 0 auto; padding:8px 12px; border-left:1px solid var(--glass-line) !important; border-radius:20px !important; grid-template-columns:18px minmax(0,1fr); }
+.model-node > .chip { display:none; }
+.model-node .model-label { font-size:12.5px; }
+.model-node.live { --tile:var(--accent); background:linear-gradient(180deg, color-mix(in srgb, var(--accent) 14%, transparent), rgb(255 255 255 / .02)) !important; }
+.model-node.unavailable { --tile:var(--st-error); }
+.model-node::after { display:none; }
+.model-node.live .model-sub { grid-column:1 / -1; color:var(--accent); font:500 10px/14px var(--font-mono); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+/* ---------- 4. The circuit brain (reel 4) ---------- */
+.brain-stage { grid-area:brain; z-index:1; padding:0; background:none !important; border:0 !important; }
+.brain-field { margin:0; }
+.brain-field::before { display:none; }
+.brain-graph { overflow:visible; }
+.brain-graph text { pointer-events:none; }
+
+.sphere-rim { fill:none; stroke:color-mix(in srgb, var(--accent) 22%, transparent); stroke-width:1; }
+.age-ring { fill:none; stroke:#A87548; stroke-opacity:.14; stroke-width:.6; stroke-dasharray:2 5; }
+
+/* Outer segmented ring: one slice per master folder (reel 2's radial ring). Blue = open, orange = an AI works inside. */
+.ring-seg { cursor:pointer; }
+
+/* The core = Sherlock. --heat = notes written in the last hour. */
+.brain-core { cursor:pointer; outline:none; }
+/* Only the inner circle wakes Sherlock; the wide glow around it is light, not a button. */
+.brain-core .core-glow { pointer-events:none; }
+.harness-cell { cursor:pointer; }
+.brain-core .core-glow { opacity:calc(var(--heat, .4) * (.82 + .18 * var(--breath, .5))); transform:scale(calc(.75 + .45 * var(--heat, .4))); transform-box:fill-box; transform-origin:center; transition:opacity .6s, transform .6s, filter .4s; }
+.brain-core[data-state="listening"] .core-glow { filter:hue-rotate(180deg) saturate(1.4); opacity:.95; }
+.brain-core[data-state="thinking"] .core-glow { animation:core-think 1.2s ease-in-out infinite; }
+.brain-core[data-state="speaking"] .core-glow { opacity:1; transform:scale(1.25); }
+.brain-core[data-state="off"] .core-glow { filter:grayscale(1); opacity:.25; }
+@keyframes core-think { 50% { opacity:.35; } }
+
+/* Links between notes: stepped circuit traces. Bright near an open group, orange where an AI works. */
+.brain-edge { fill:none; stroke:color-mix(in srgb, var(--accent) 60%, #fff); stroke-width:.7; opacity:.05; transition:opacity .2s; }
+.brain-graph.has-open .brain-edge { opacity:.03; }
+.brain-edge.near { opacity:.3 !important; stroke:#FFC79E; }
+.brain-edge.busy:not(.near) { opacity:0; }
+.brain-graph.has-focus .brain-edge.lit { stroke:var(--inhale); opacity:.9 !important; stroke-width:1.1; }
+.brain-tether { display:none; stroke:rgb(255 255 255 / .2); stroke-width:.8; stroke-dasharray:1 3; }
+.brain-tether.on { display:inline; }
+
+/* Notes: small bright dots (reel 4). Closed group = dim dots; open group = brighter dots with names. */
+.brain-note { cursor:pointer; outline:none; transition:opacity .2s; }
+.brain-note .hit { fill:transparent; }
+.brain-leaf .dot { fill:#F5B27E; opacity:.78; transform-box:fill-box; transform-origin:center; transition:transform .2s, fill .2s, opacity .2s; filter:drop-shadow(0 0 2px rgb(255 140 70 / .7)); }
+.brain-leaf .halo { fill:none; stroke:none; }
+.brain-leaf text { display:none; fill:#EDE6DE; font:600 10.5px var(--font-display); letter-spacing:.06em; paint-order:stroke; stroke:#000; stroke-width:3px; }
+.brain-graph.has-open .brain-leaf:not(.shown):not(.lit) { opacity:.28; }
+.brain-leaf.shown .dot { fill:#FFE0C4; opacity:1; transform:scale(1.35); }
+.brain-leaf.shown text:not(.hide), .brain-leaf:hover text, .brain-leaf:focus-visible text, .brain-leaf.lit text, .brain-leaf.match text, .brain-leaf.selected text { display:inline; }
+.brain-leaf:hover .dot, .brain-leaf:focus-visible .dot { fill:#fff; transform:scale(1.7); }
+.brain-leaf.lit .dot { transform:scale(1.8); }
+.brain-leaf.lit-write .dot { fill:var(--accent); filter:drop-shadow(0 0 6px var(--accent)); }
+.brain-leaf.lit-read .dot { fill:var(--inhale); filter:drop-shadow(0 0 6px var(--inhale)); }
+.brain-leaf.lit .halo { stroke-width:1; animation:note-ping 1.6s ease-out infinite; transform-box:fill-box; transform-origin:center; }
+.brain-leaf.lit-write .halo { stroke:var(--accent); }
+.brain-leaf.lit-read .halo { stroke:var(--inhale); }
+.brain-leaf.lit text { fill:#fff; font-size:11.5px; }
+@keyframes note-ping { from { transform:scale(.4); opacity:1; } to { transform:scale(1.3); opacity:0; } }
+.brain-graph.has-focus .brain-note { opacity:.25; }
+.brain-graph.has-focus .brain-note.match, .brain-graph.has-focus .brain-note.selected { opacity:1; }
+
+/* Masters: white labelled nodes, like SCHEDULERS / CLOCKS in reel 4. Groups inside a group show when it opens. */
+.brain-master:not(.shown) { display:none; }
+.brain-master .dot { fill:#fff; filter:drop-shadow(0 0 4px rgb(255 255 255 / .6)); }
+.brain-master .ring { fill:none; stroke:rgb(255 255 255 / .3); stroke-width:1; stroke-dasharray:2 2; }
+.brain-master .master-label { fill:#fff; font:600 11px var(--font-display); letter-spacing:.16em; paint-order:stroke; stroke:#000; stroke-width:3.5px; }
+.brain-master.empty .master-label { display:none; }
+.brain-master.empty:hover .master-label, .brain-master.empty.open .master-label { display:inline; }
+.brain-master.empty .dot { fill:none; stroke:#fff; stroke-width:1; }
+.brain-master.depth-1 .master-label { font-size:10px; fill:#E6EEF8; }
+.brain-master:hover .ring, .brain-master.open .ring { stroke:var(--inhale); stroke-dasharray:none; }
+.brain-master.open .dot { fill:#DDEEFF; filter:drop-shadow(0 0 6px var(--inhale)); }
+.brain-master.pinned .ring { stroke-width:2; }
+.brain-master.busy .ring { stroke:var(--accent); stroke-dasharray:none; }
+.brain-master:focus-visible .ring { stroke:var(--focus); stroke-width:2; }
+.brain-graph.has-open .brain-master.depth-0:not(.open):not(.busy) { opacity:.45; }
+
+/* Live wires: thin, luminous, only for what runs now. A dash flows the way the data moves. */
+.brain-threads { z-index:5; pointer-events:none; }
+.live-wire { --c:var(--accent); }
+.live-wire.to-note.read { --c:var(--inhale); }
+.live-wire.handoff { --c:#FFF1E2; }
+.live-wire path { fill:none; stroke:var(--c); stroke-linecap:round; stroke-linejoin:round; }
+.live-wire .glow { stroke-width:5; opacity:.16; filter:blur(2px); }
+.live-wire .line { stroke-width:1.25; opacity:.9; }
+.live-wire .flow { stroke:#fff; stroke-width:1.6; opacity:.85; stroke-dasharray:2 14; animation:wire-flow 1.2s linear infinite; }
+.live-wire.to-note.read .flow { animation-direction:reverse; }   /* reading: the note flows to the AI */
+.live-wire.handoff .line { stroke-dasharray:3 3; opacity:.6; }
+.live-wire .dot { fill:var(--c); }
+.live-wire .end { fill:none; stroke:var(--c); stroke-width:1.2; opacity:.9; }
+.live-wire { animation:wire-in .5s ease-out both; }
+@keyframes wire-flow { to { stroke-dashoffset:-16; } }
+@keyframes wire-in { from { opacity:0; } }
+body.is-idle .live-wire .flow { animation-play-state:paused; }
+@media (prefers-reduced-motion: reduce) { .live-wire .flow { animation:none; display:none; } .live-wire { animation:none; } }
+
+/* A readable middle: folders are the signposts; notes stay small and quiet until their folder opens. */
+.brain-master.empty:not(.open) { display:none; }
+.brain-leaf .dot { opacity:.4; filter:none; }
+.brain-edge { opacity:0; }
+.brain-graph.has-open .brain-edge { opacity:0; }
+.pulse { --c:var(--inhale); }
+.pulse.write { --c:var(--accent); }
+
+/* ---------- 5. Small readout in the top-left corner of the brain (replaces the right column) ---------- */
+.brain-stage { position:relative; }
+.brain-readout { position:absolute; left:6px; top:2px; z-index:3; display:flex; flex-direction:column; gap:2px; max-width:300px; padding:6px 10px; border:1px solid transparent; border-radius:8px; }
+.brain-readout:empty { display:none; }
+.brain-readout.open { border-color:color-mix(in srgb, var(--inhale) 40%, transparent); background:rgb(8 10 14 / .78); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); }
+.ro-head { display:flex; align-items:baseline; gap:8px; white-space:nowrap; min-width:0; }
+.ro-name { flex:0 1 auto; min-width:0; color:#fff; font:600 13px/18px var(--font-display); letter-spacing:.16em; text-transform:uppercase; overflow:hidden; text-overflow:ellipsis; }
+.ro-meta { flex:0 0 auto; }
+.ro-meta { color:var(--dim); font:500 10.5px/16px var(--font-mono); letter-spacing:.08em; text-transform:uppercase; }
+.ro-link { display:flex; gap:8px; min-width:0; padding:1px 0; border:0; background:none; color:var(--dim); font:400 11.5px/16px var(--font-ui); text-align:left; cursor:pointer; }
+.ro-link span { flex:0 0 auto; }
+.ro-link b { min-width:0; overflow:hidden; color:var(--ink); font-weight:500; text-overflow:ellipsis; white-space:nowrap; }
+.ro-link:hover b { color:var(--inhale); }
+
+/* ---------- 6. Bottom bar: agent reports dropdown, find, capture ---------- */
+.home-bar { grid-area:bar; position:relative; z-index:8; display:flex; align-items:center; gap:10px; min-width:0; }
+.home-bar .brain-tools { flex:0 0 auto; display:flex; align-items:center; gap:6px; margin:0; padding:0; flex-wrap:nowrap; }
+.home-bar .brain-search { width:180px; flex:0 0 180px; }
+.home-bar .brain-capture { display:flex; gap:6px; width:auto; flex:0 0 auto; }
+.home-bar .brain-capture input { width:220px; }
+.home-bar .brain-capture-kind { flex:0 0 96px; }
+.home-bar input, .home-bar select, .home-bar .button-soft { height:32px !important; min-height:32px !important; border-radius:16px !important; }
+
+.reports { flex:1 1 auto; min-width:0; position:relative; display:block; padding:0 !important; overflow:visible !important; grid-area:auto; }
+.reports-sum { display:flex; align-items:center; gap:10px; height:34px; padding:0 14px; border:1px solid var(--glass-line); border-radius:17px; background:var(--glass); list-style:none; cursor:pointer; user-select:none; }
+.reports-sum::-webkit-details-marker { display:none; }
+.reports-sum:hover { border-color:var(--line-strong); }
+.reports-sum:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.reports-sum .hud-label { flex:0 0 auto; font:600 11px/16px var(--font-display); letter-spacing:.2em; text-transform:uppercase; }
+.reports-sum .hud-count { flex:0 0 auto; min-width:18px; padding:0 6px; border-radius:9px; background:rgb(255 255 255 / .07); color:var(--soft); font:500 10.5px/16px var(--font-mono); text-align:center; }
+.reports-sum .hud-count:empty { display:none; }
+.reports-latest { flex:1 1 auto; min-width:0; overflow:hidden; color:var(--dim); font:400 12px/16px var(--font-ui); text-overflow:ellipsis; white-space:nowrap; }
+.reports-sum .chev { flex:0 0 auto; color:var(--dim); font-size:11px; transition:transform .2s; }
+.reports[open] .chev { transform:rotate(180deg); }
+.rep-dot { flex:0 0 auto; width:7px; height:7px; border-radius:50%; background:var(--faint); }
+.rep-dot[data-kind="write"] { background:var(--accent); box-shadow:0 0 8px var(--accent); }
+.rep-dot[data-kind="read"] { background:var(--inhale); box-shadow:0 0 8px var(--inhale); }
+.rep-dot[data-kind="error"] { background:var(--st-error); }
+/* Open: a soft list above the bar. Rounded rows with a coloured dot, no ruled lines. */
+.reports .report-lines { position:absolute; left:0; bottom:calc(100% + 8px); width:min(620px, 100%); max-height:320px; display:flex !important; flex-direction:column; gap:2px; padding:8px; overflow-y:auto; border:1px solid var(--glass-line); border-radius:14px; background:rgb(10 11 13 / .95); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:0 16px 40px rgb(0 0 0 / .6); }
+.reports .report-line { position:relative; display:grid !important; grid-template-columns:110px 44px minmax(0,1fr) !important; grid-template-rows:auto !important; align-items:center; gap:0 10px !important; height:auto !important; padding:6px 10px 6px 26px !important; border:0 !important; border-radius:10px !important; background:transparent !important; box-shadow:none !important; text-align:left; cursor:pointer; }
+.reports .report-line::after { content:'' !important; display:block !important; position:absolute; left:10px; top:50%; width:7px; height:7px; margin-top:-3.5px; border-radius:50%; background:var(--c); }
+.reports .report-line::before { display:none !important; }
+.reports .report-line:hover { background:rgb(255 255 255 / .05) !important; }
+.reports .report-line .who { grid-column:1; color:var(--who, var(--c)) !important; font:600 12px/16px var(--font-display); letter-spacing:.1em; text-transform:uppercase; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.reports .report-line .when { grid-column:2; color:var(--dim); font:400 10.5px/16px var(--font-mono); white-space:nowrap; }
+.reports .report-line .when b { display:none; }
+.reports .report-line .what { grid-column:3 !important; color:var(--ink) !important; font:400 12px/16px var(--font-ui) !important; display:block !important; overflow:hidden; text-overflow:ellipsis; white-space:nowrap !important; }
+.report-empty { padding:6px 10px; color:var(--dim); font:400 12px/18px var(--font-mono); }
+
+/* Note panel over the right column */
+.note-panel { top:64px; bottom:52px; right:0; width:min(420px, 38%); z-index:9; }
+
+/* Small windows */
+@media (max-width: 1240px) {
+  .ai-map { grid-template-columns:380px minmax(0,1fr); }
+  .harness-stage { grid-template-columns:minmax(0,1fr) 128px; column-gap:40px; }
+  .home-bar .brain-search { width:130px; flex-basis:130px; }
+  .home-bar .brain-capture input { width:150px; }
+}
+@media (max-height: 800px) {
+  .ai-map { grid-template-rows:46px minmax(0,1fr) 36px; gap:10px 12px; }
+  .harness-cell { padding:6px 10px 9px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brain-leaf.lit .halo, .brain-core[data-state="thinking"] .core-glow { animation:none !important; }
+}
+
+/* ---------- 7. A little decoration (asked for by the user), always dimmer than real data ---------- */
+/* Reel 2: faint "+" marks on the black ground */
+body { background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'><path d='M32 29v6M29 32h6' stroke='%23ffffff' stroke-opacity='.07' stroke-width='1'/></svg>") 0 0 / 64px 64px, #000 !important; }
+/* Reel 2: small corner marks on glass tiles */
+.harness-cell::before, .report-line::before, .home-strip::before {
+  content:'' !important; display:block !important; position:absolute; inset:3px; pointer-events:none; opacity:.55;
+  background:
+    linear-gradient(rgb(255 255 255 / .35), rgb(255 255 255 / .35)) right top / 6px 1px no-repeat,
+    linear-gradient(rgb(255 255 255 / .35), rgb(255 255 255 / .35)) right top / 1px 6px no-repeat,
+    linear-gradient(rgb(255 255 255 / .35), rgb(255 255 255 / .35)) left bottom / 6px 1px no-repeat,
+    linear-gradient(rgb(255 255 255 / .35), rgb(255 255 255 / .35)) left bottom / 1px 6px no-repeat;
+}
+
+
+
+/* A model tile that a live wire reaches: lit in that AI's colour. */
+.model-node.wired { border-color:var(--wire) !important; box-shadow:0 0 0 1px color-mix(in srgb, var(--wire) 60%, transparent), 0 0 14px color-mix(in srgb, var(--wire) 30%, transparent) !important; }
+.model-node.wired .model-label { color:#fff; }
+
+
+/* ---------- 8. Nodes look like the core, smaller; straight lines everywhere (2026-11-16 v2) ---------- */
+/* Group nodes: glow + thin orange ring + bright heart, like the core */
+.brain-master .glow { opacity:.55; transition:opacity .25s; pointer-events:none; }
+.brain-master .ring { fill:rgb(0 0 0 / .35); stroke:color-mix(in srgb, var(--accent) 60%, transparent); stroke-width:1.1; stroke-dasharray:none; }
+.brain-master .dot { fill:#FFE3CC; filter:drop-shadow(0 0 4px var(--accent)); }
+.brain-master:hover .glow, .brain-master.open .glow, .brain-master.busy .glow { opacity:1; }
+.brain-master:hover .ring, .brain-master.open .ring { stroke:#FFC79E; stroke-dasharray:none; }
+.brain-master.open .dot { fill:#fff; filter:drop-shadow(0 0 6px var(--accent)); }
+.brain-master.busy .ring { stroke:var(--accent); stroke-width:1.6; }
+.brain-master.empty .dot { fill:#FFE3CC; stroke:none; }
+.brain-master .master-label.hide { display:none; }
+/* Notes: the same look, tiny */
+.brain-leaf .glow { opacity:.22; pointer-events:none; transition:opacity .2s; }
+.brain-leaf .ring { fill:rgb(0 0 0 / .4); stroke:color-mix(in srgb, var(--accent) 55%, transparent); stroke-width:.8; }
+.brain-leaf .dot { fill:#FFD9B8; opacity:.9 !important; filter:none; }
+.brain-leaf.shown .glow { opacity:.6; }
+.brain-leaf.shown .dot { transform:none; fill:#fff; }
+.brain-leaf.shown .ring { stroke:#FFC79E; }
+.brain-leaf:hover .glow, .brain-leaf.lit .glow { opacity:1; }
+.brain-leaf:hover .dot { transform:none; }
+.brain-leaf .ring, .brain-leaf .glow { transform-box:fill-box; transform-origin:center; transition:transform .2s; }
+.brain-leaf:hover .ring, .brain-leaf.lit .ring { transform:scale(1.6); }
+.brain-leaf.lit-write .ring { stroke:var(--accent); stroke-width:1.2; }
+.brain-leaf.lit-read .ring { stroke:var(--inhale); stroke-width:1.2; }
+.brain-leaf.lit-read .glow { filter:hue-rotate(180deg) saturate(1.3); }
+.brain-leaf.lit .dot { transform:none; }
+.brain-graph.has-open .brain-leaf:not(.shown):not(.lit) { opacity:.35; }
+/* Straight spokes: core -> top groups, group -> groups inside it. Brighter for an open group. */
+.brain-spoke { display:none; stroke:color-mix(in srgb, var(--accent) 45%, transparent); stroke-width:.8; opacity:.35; transition:opacity .2s; }
+.brain-spoke.on { display:inline; }
+.brain-spoke.open { opacity:.9; stroke:#FFC79E; }
+/* Group -> its notes, and note <-> note links: straight, solid, thin */
+.brain-tether { stroke:color-mix(in srgb, var(--accent) 40%, #fff); stroke-opacity:.35; stroke-width:.7; stroke-dasharray:none; }
+.brain-edge.near { opacity:.45 !important; }
+.brain-edge.out:not(.near) { opacity:.06 !important; }
+/* Live wire end dots */
+.live-wire .dot { r:2.2; }
+
+/* ---------- 9. Galaxy web (2026-11-16 v3): no AI tiles, models orbit the brain, curved wires ---------- */
+/* The user: no harness on Home; models connect with curves; bigger nodes; notes stay inside their group until it
+   opens; scroll inside the circle zooms, drag looks around, Esc or a click outside resets; clicking Sherlock wakes it. */
+.ai-map { grid-template-columns:minmax(0,1fr); grid-template-rows:52px minmax(0,1fr) 38px; grid-template-areas:"strip" "brain" "bar"; }
+@media (max-height: 800px) { .ai-map { grid-template-rows:46px minmax(0,1fr) 36px; } }
+@media (max-width: 1240px) { .ai-map { grid-template-columns:minmax(0,1fr); } }
+
+/* Models: placed by placeModels() on two arcs beside the circle */
+.harness-stage { position:absolute; inset:0; z-index:6; display:block; grid-area:auto; pointer-events:none; }
+.harness-stage .stage-models { display:block; overflow:visible; max-height:none; padding:0; }
+.harness-stage .model-node { position:absolute; left:0; top:0; width:176px; transform:translate(-50%,-50%); pointer-events:auto; }
+/* (arc layout rule removed 2026-11-16 v4) */
+.harness-stage .model-node[data-side="right"] { text-align:left; }
+.model-node.ping-write { box-shadow:0 0 0 1px var(--accent), 0 0 22px color-mix(in srgb, var(--accent) 45%, transparent) !important; }
+.model-node.ping-read { box-shadow:0 0 0 1px var(--inhale), 0 0 22px color-mix(in srgb, var(--inhale) 45%, transparent) !important; }
+
+/* The web threads: faint while idle, in the AI's colour while it is used */
+.live-wire.web { --c:color-mix(in srgb, var(--accent) 70%, #fff); animation:none; }
+.live-wire.web .line { stroke-width:1; opacity:.22; }
+.live-wire.web .glow { opacity:.05; }
+.live-wire.web .flow { display:none; }
+.live-wire.web .dot { opacity:.55; }
+.live-wire.web.to-model .line { opacity:.7; }
+.live-wire.web.to-model .glow { opacity:.18; }
+.live-wire.web.to-model .flow { display:inline; opacity:.5; }
+
+/* Curves keep a thin line at any zoom */
+.brain-spoke, .brain-tether, .brain-edge { fill:none; vector-effect:non-scaling-stroke; }
+.age-ring, .brain-note .ring { vector-effect:non-scaling-stroke; }
+
+/* Folded: a note or inner group sits inside its group's circle, and blooms out when the group opens */
+.brain-note { transform:translate(var(--hx), var(--hy)) scale(.08); opacity:0; pointer-events:none; transition:transform .5s cubic-bezier(.2,.85,.25,1), opacity .28s; }
+.brain-note.shown, .brain-leaf.lit, .brain-leaf.match, .brain-leaf.selected { transform:translate(var(--x), var(--y)); opacity:1; pointer-events:auto; transition-delay:var(--d, 0ms); }
+.brain-master:not(.shown) { display:inline; }
+.brain-master.empty:not(.open) { display:none; }
+.brain-graph.has-open .brain-leaf:not(.shown):not(.lit) { opacity:0; }
+.brain-graph.has-focus .brain-note:not(.match):not(.selected).shown { opacity:.25; }
+.brain-edge { transition:opacity .3s .3s; }
+.brain-edge.out:not(.near) { opacity:0 !important; }
+.brain-tether { display:inline; opacity:0; transition:opacity .25s; }
+.brain-tether.on { opacity:1; transition:opacity .4s .3s; }
+.brain-spoke.on { animation:spoke-in .5s ease-out both; }
+@keyframes spoke-in { from { opacity:0; } }
+
+/* Zoom lens */
+.brain-graph { touch-action:none; }
+.brain-graph.zoomed { cursor:move; } /* 2026-11-23: move = orange Windows cursor; grab is a white Chromium one */
+.brain-graph.panning, .brain-graph.panning * { cursor:move !important; }
+#brain-cam { transform-origin:0 0; }
+#brain-cam.cam-ease { transition:transform .55s cubic-bezier(.2,.8,.2,1); }
+.brain-zoom { position:absolute; right:8px; bottom:2px; z-index:3; display:flex; align-items:center; gap:10px; color:var(--faint); font:500 10.5px/16px var(--font-mono); letter-spacing:.08em; text-transform:uppercase; pointer-events:none; }
+.brain-zoom b { color:var(--accent); font:600 13px/16px var(--font-display); letter-spacing:.06em; }
+.brain-zoom span { color:var(--dim); }
+.brain-zoom button { pointer-events:auto; height:26px !important; min-height:26px !important; padding:0 12px; border-radius:13px !important; font-size:11px; }
+
+/* Sherlock wakes: the core grows and breathes; the boundary splits into arcs that open and turn round it */
+.brain-core .core-body, .brain-core .core-pulse, .rim-scale, .rim-arcs { transform-box:fill-box; transform-origin:center; }
+.brain-core .core-body { transition:transform .8s cubic-bezier(.2,.8,.2,1); }
+.brain-graph.awake .brain-core .core-body { transform:scale(1.75); }
+.brain-graph.awake .brain-core .core-pulse { animation:core-breathe 4s ease-in-out infinite; }
+.brain-graph.awake .brain-core .core-glow { opacity:1; }
+@keyframes core-breathe { 0%, 100% { transform:scale(.92); } 50% { transform:scale(1.1); } }
+.rim-arcs { stroke-dasharray:var(--full) 0; transition:stroke-dasharray 1.1s cubic-bezier(.2,.8,.2,1), stroke .5s, stroke-width .5s; }
+.rim-scale { transition:transform .9s cubic-bezier(.2,.8,.2,1); }
+.brain-graph.awake .rim-scale { transform:scale(1.022); }
+.brain-graph.awake .rim-arcs { stroke-dasharray:var(--arc) var(--gap); stroke:#FF9A5C; stroke-width:2.4; filter:drop-shadow(0 0 5px var(--accent)); animation:rim-turn 16s linear infinite; }
+@keyframes rim-turn { to { transform:rotate(360deg); } }
+body.is-idle .brain-graph.awake .rim-arcs, body.is-idle .brain-graph.awake .core-pulse { animation-play-state:paused; }
+@media (prefers-reduced-motion: reduce) {
+  .brain-note, .brain-tether, .brain-edge, .rim-arcs, .rim-scale, .brain-core .core-body, #brain-cam.cam-ease { transition:none !important; }
+  .brain-graph.awake .rim-arcs, .brain-graph.awake .core-pulse, .brain-spoke.on { animation:none !important; }
+}
+
+/* ---------- 10. AIs and models back on the left (2026-11-16 v4) ---------- */
+/* The user: bring back the AI and model tiles on the left, as before, but use the empty space above and below them:
+   one column, AIs on top, models under them. The circle keeps its size and place. No side panel for notes. */
+.harness-stage { position:absolute; left:4px; top:64px; bottom:50px; width:min(300px, calc((100% - 640px) / 2)); z-index:6; display:flex; flex-direction:column; justify-content:center; gap:6px; padding:0; pointer-events:auto; overflow:hidden; }
+.harness-stage .stage-glasses { flex:0 0 auto; display:flex; flex-direction:column; gap:6px; overflow:visible; }
+.harness-stage .stage-models { flex:0 1 auto; display:flex; flex-direction:column; gap:6px; overflow-y:auto; overflow-x:visible; max-height:none; padding:0 0 2px; }
+.harness-stage .model-node { position:relative; left:auto; top:auto; width:100%; transform:none; visibility:visible; }
+.harness-cell { padding:7px 10px 9px 8px; }
+@media (max-height: 800px) {
+  .harness-stage { top:56px; bottom:44px; gap:4px; }
+  .harness-stage .stage-glasses, .harness-stage .stage-models { gap:4px; }
+  .harness-cell { padding:5px 10px 7px 8px; }
+  .harness-stage .model-node { padding:6px 12px; }
+}
+/* The brain's corner readout would sit on the AI tiles, and it is a panel; the top strip already counts the notes. */
+.brain-readout { display:none !important; }
+/* A clicked note: its linked notes come out with their names, like its sub nodes */
+.brain-leaf.selected .ring { stroke:#fff; }
+.harness-stage .stage-models { align-self:stretch; align-items:stretch; }
+.brain-graph.has-open .brain-leaf.match:not(.shown) { opacity:1; }
+
+/* ---------- 11. Models left of the AIs, square tiles, status lights (2026-11-16 v5) ---------- */
+/* The user: models in their own column left of the AIs, same square glass tiles; no "Ready"/"Live" words,
+   only a light: orange glow = in use, red = not working. No folder ring round the circle; straight lines inside. */
+.ai-map { --side:clamp(360px, 31vw, 480px); }
+.harness-stage { width:var(--side); flex-direction:row; align-items:center; justify-content:flex-start; gap:30px; }
+.brain-stage { padding-left:calc(var(--side) + 12px) !important; }
+.stage-col { display:flex; flex-direction:column; gap:6px; min-width:0; max-height:100%; }
+.col-models { flex:0 0 40%; }
+.col-ais { flex:1 1 0; }
+.harness-stage .stage-models, .harness-stage .stage-glasses { flex:0 1 auto; display:flex; flex-direction:column; gap:6px; overflow-y:auto; overflow-x:visible; padding:0; }
+
+/* Model tiles = the same square glass tiles as the AIs */
+.harness-stage .model-node { display:grid; grid-template-columns:20px minmax(0,1fr) 10px; grid-template-rows:auto; align-items:center; column-gap:8px; row-gap:2px; padding:9px 10px 9px 10px; border-radius:6px !important; border-left:1px solid var(--glass-line) !important; }
+.harness-stage .model-node::before { content:'' !important; display:block !important; position:absolute; inset:3px; pointer-events:none; opacity:.55;
+  background:
+    linear-gradient(rgb(255 255 255 / .35), rgb(255 255 255 / .35)) right top / 6px 1px no-repeat,
+    linear-gradient(rgb(255 255 255 / .35), rgb(255 255 255 / .35)) right top / 1px 6px no-repeat,
+    linear-gradient(rgb(255 255 255 / .35), rgb(255 255 255 / .35)) left bottom / 6px 1px no-repeat,
+    linear-gradient(rgb(255 255 255 / .35), rgb(255 255 255 / .35)) left bottom / 1px 6px no-repeat; }
+.harness-stage .model-node .model-label { grid-column:2; font:600 13px/18px var(--font-display); letter-spacing:.06em; text-transform:uppercase; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.harness-stage .model-node .model-sub { display:block; grid-column:2 / -1; grid-row:2; color:var(--dim); font:400 10.5px/14px var(--font-mono); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.harness-stage .model-node.live .model-sub { grid-column:1 / -1; color:var(--accent); }
+.harness-stage .model-node.has-note .model-sub::before { content:''; }
+.harness-stage .model-node.unavailable { opacity:.75; }
+
+/* The light: dim at rest, orange glow in use, red when something does not work */
+.st-light { grid-column:-2; justify-self:end; align-self:center; width:8px; height:8px; border-radius:50%; background:rgb(255 255 255 / .14); }
+.harness-orb > .st-light { grid-column:4; }
+.st-light.on { background:#FF8A3D; box-shadow:0 0 6px #FF7A2F, 0 0 14px rgb(255 122 47 / .6); animation:light-glow 2.4s ease-in-out infinite; }
+.st-light.bad { background:#FF4D4D; box-shadow:0 0 6px #FF4D4D, 0 0 12px rgb(255 77 77 / .55); }
+@keyframes light-glow { 50% { box-shadow:0 0 3px #FF7A2F, 0 0 8px rgb(255 122 47 / .35); } }
+body.is-idle .st-light.on { animation-play-state:paused; }
+@media (prefers-reduced-motion: reduce) { .st-light.on { animation:none; } }
+.harness-cell .chip, .model-node .chip { display:none !important; }
+
+/* No folder ring any more */
+
+/* ---------- 12. Wiring board (2026-11-16 v6) ---------- */
+/* The user: AIs on the left, models on the right, joined by wires like nodes in ComfyUI. The port on a tile's edge
+   (AI: right side "+", model: left side "−") is also its light. No headings. The two columns use the full height. */
+.ai-map { --side:clamp(400px, 34vw, 540px); }
+.harness-stage { gap:72px; align-items:stretch; padding:0 10px; }
+.stage-col { justify-content:center; height:100%; }
+.col-ais { flex:1 1 0; }
+.col-models { flex:0 0 38%; }
+.harness-stage .stage-glasses, .harness-stage .stage-models { overflow:visible; gap:clamp(14px, 7vh, 72px); }
+.harness-cell { padding:12px 16px 14px 10px; }
+.harness-stage .model-node { padding:16px 14px 16px 18px; grid-template-columns:20px minmax(0,1fr); }
+@media (max-height: 800px) {
+  .harness-stage .stage-glasses, .harness-stage .stage-models { gap:clamp(12px, 6.5vh, 56px); }
+  .harness-cell { padding:9px 16px 11px 10px; }
+  .harness-stage .model-node { padding:12px 14px 12px 18px; }
+}
+
+/* The port: a small glowing socket, dim at rest, orange in use, red when not working */
+.port { position:absolute; top:50%; z-index:3; width:15px; height:15px; margin-top:-7.5px; border-radius:50%;
+  display:grid; place-items:center; font:700 11px/1 var(--font-mono); color:rgb(255 255 255 / .6);
+  background:#141416; border:1px solid rgb(255 255 255 / .28); cursor:default; user-select:none;
+  transition:transform .15s, box-shadow .2s; }
+.port-out { right:-8px; }
+.port-in { left:-8px; }
+.port.on { background:#FF8A3D; border-color:#FFB37D; color:#1A0A00; box-shadow:0 0 6px #FF7A2F, 0 0 14px rgb(255 122 47 / .6); animation:light-glow 2.4s ease-in-out infinite; }
+.port.bad { background:#FF4D4D; border-color:#FF8A8A; color:#1A0000; box-shadow:0 0 6px #FF4D4D, 0 0 12px rgb(255 77 77 / .55); }
+body.is-idle .port.on { animation-play-state:paused; }
+@media (prefers-reduced-motion: reduce) { .port.on { animation:none; } .port { transition:none; } }
+
+/* Wires: connected at rest = a quiet line in the AI's colour; in use = bright, glowing, with light flowing */
+.live-wire.plug { animation:none; }
+/* v7: an unlit line is a soft grey thread (an AI can use this model, but it is not selected) */
+.live-wire.plug { --c:rgb(255 255 255 / .9); }
+.live-wire.plug .line { stroke-width:1; opacity:.13; }
+.live-wire.plug .glow { opacity:0; }
+.live-wire.plug .flow { display:none; }
+.live-wire.plug.on .line { stroke-width:1.8; opacity:.95; }
+.live-wire.plug.on .glow { stroke-width:6; opacity:.28; }
+.live-wire.plug.on .flow { display:inline; }
+@media (prefers-reduced-motion: reduce) { .live-wire.plug.on .flow { display:none; } }
+
+/* ---- 2026-11-17: current through the wire, and pick-AI-then-model ---- */
+/* The wire carries current: a bright core surge with a glow, a small fast spark, and the sheath hums.
+   pathLength=100 on both paths, so every wire, short or long, pulses the same way. */
+.live-wire .flow { stroke:color-mix(in srgb, var(--c) 40%, #fff); stroke-width:2.2; opacity:1; stroke-dasharray:16 12 5 67;
+  filter:drop-shadow(0 0 2px var(--c)) drop-shadow(0 0 6px var(--c)); animation:wire-current 1.15s linear infinite; }
+.live-wire .spark { fill:none; stroke:#fff; stroke-width:1.2; stroke-linecap:round; stroke-dasharray:2 48; opacity:.9;
+  filter:drop-shadow(0 0 3px var(--c)); animation:wire-current .62s linear infinite; }
+.live-wire.to-note.read .spark { animation-direction:reverse; }
+.live-wire .glow { stroke-width:6; animation:wire-hum 1.4s ease-in-out infinite; }
+.live-wire .line { stroke:color-mix(in srgb, var(--c) 85%, #fff); }
+@keyframes wire-current { to { stroke-dashoffset:-100; } }
+@keyframes wire-hum { 0%, 100% { opacity:.14; } 50% { opacity:.34; } }
+.live-wire.web .spark, .live-wire.handoff .spark { display:none; }
+body.is-idle .live-wire .spark, body.is-idle .live-wire .glow { animation-play-state:paused; }
+@media (prefers-reduced-motion: reduce) { .live-wire .spark { display:none; } .live-wire .glow { animation:none; } }
+
+/* Step 1: the picked AI is outlined in its colour. */
+.harness-cell.armed { box-shadow:0 0 0 1px var(--brand), 0 0 18px color-mix(in srgb, var(--brand) 42%, transparent) !important; border-color:var(--brand) !important; }
+.harness-cell.armed .harness-name { color:#fff; }
+/* Step 2: models it can use glow on hover; the others fade and say no. */
+.harness-stage.arming .model-node { transition:box-shadow .18s, border-color .18s, opacity .18s; }
+.harness-stage.arming .model-node.incompatible { opacity:.28 !important; filter:grayscale(.85); cursor:not-allowed; }
+.harness-stage.arming .model-node.compatible { cursor:pointer; }
+.harness-stage.arming .model-node.compatible:hover, .harness-stage.arming .model-node.compatible:focus-visible {
+  border-color:var(--arm) !important; box-shadow:0 0 0 1px var(--arm), 0 0 20px color-mix(in srgb, var(--arm) 55%, transparent), inset 0 0 14px color-mix(in srgb, var(--arm) 18%, transparent) !important; }
+.harness-stage.arming .model-node.chosen { border-color:var(--arm) !important; }
+
+/* Network page */
+.net-table td small { display:block; color:var(--dim); font:400 11px/15px var(--font-mono); }
+.net-row { cursor:pointer; }
+.net-row:hover td, .net-row.open td { background:rgb(255 255 255 / .03); }
+.net-row:focus-visible { outline:1px solid var(--accent); outline-offset:-1px; }
+.net-kind { display:inline-grid; place-items:center; width:20px; margin-right:6px; color:var(--accent); }
+.net-badge { display:inline-block; margin-left:6px; padding:0 6px; border:1px solid var(--glass-line); border-radius:4px; font:500 10px/16px var(--font-mono); color:var(--dim); vertical-align:middle; }
+.net-badge.new { border-color:var(--accent); color:var(--accent); }
+.net-detail td { padding:12px 14px 16px; background:rgb(255 255 255 / .02); }
+.net-facts .health-reading b { font-size:13px; word-break:break-all; }
+.net-kinds { margin-top:12px; }
+.network-toolbar .button-soft.on { border-color:var(--accent); color:var(--accent); }
+.net-detail .health-reading b { font-size:14px; line-height:20px; }
+.net-detail .data-row { gap:8px; }
+
+/* ── 13. Smart model and the Sherlock logo (2026-11-17) ───────────── */
+/* Smart sits under the models with a thin gold line above it: it is a mode, not one model. */
+.model-node.smart-node { margin-top:8px; position:relative; }
+.model-node.smart-node::before { content:""; position:absolute; left:10%; right:10%; top:-6px; height:1px; background:linear-gradient(90deg, transparent, color-mix(in srgb, #ffd166 55%, transparent), transparent); }
+.model-node.smart-node .model-logo img { filter:none; opacity:.95; }
+/* The Sherlock button bottom left shows the Sherlock mark; the state colour stays as a soft halo. */
+.rail-sherlock .rail-ring { width:28px; height:28px; border:0; display:grid; place-items:center; }
+.rail-sherlock .rail-ring img { width:28px; height:28px; display:block; }
+
+/* ---------- 13. Even spacing that always fits (2026-11-17) ---------- */
+/* The user: the Smart tile slid under the bottom bar when more models showed. Both columns now share the
+   height evenly: equal space between tiles, and the tiles get a little smaller on short windows. */
+.harness-stage .stage-col { height:100%; min-height:0; justify-content:stretch; }
+.harness-stage .stage-glasses, .harness-stage .stage-models { flex:1 1 auto; min-height:0; justify-content:space-evenly; gap:8px; overflow:visible; }
+@media (max-height: 820px) {
+  .harness-stage .model-node { padding:9px 14px 9px 18px; }
+  .harness-cell { padding:7px 16px 9px 10px; }
+}
+@media (max-height: 700px) {
+  .harness-stage .model-node { padding:6px 14px 6px 18px; }
+  .harness-stage .model-node .model-sub { display:none; }
+}
+
+/* Any free AI (2026-11-17): key on the left, what it is on the right */
+
+/* ───────── The Sherlock mark (2026-11-17) ─────────
+   One glowing orange circle with thin rings, turning segmented arcs and a faint tick ring. No letters.
+   Built in renderer.js (sherlockMark / sherlockMarkG). The colour and speed follow the data-state of a parent:
+   listening = cool tint, thinking = turns fast, speaking = bright, off = grey and still. */
+.jm { --jm-c:#FF7A2F; --jm-hi:#FFB27A; --jm-t:1; color:var(--jm-c); overflow:visible; display:block; flex:none; }
+.jm * { pointer-events:none; }
+.jm .jm-hit { pointer-events:all; fill:transparent; cursor:pointer; }
+.jm .jm-glow, .jm .jm-ticks, .jm .jm-arc { transform-box:fill-box; transform-origin:center; }
+.jm .jm-glow { animation:jm-breathe calc(4s * var(--jm-t)) ease-in-out infinite; }
+.jm .jm-ring { fill:none; stroke:currentColor; stroke-width:.7; }
+.jm .jm-ring-out { opacity:.5; }
+.jm .jm-ring-in { opacity:.38; }
+.jm .jm-ticks { fill:none; stroke:var(--jm-hi); stroke-width:3.2; stroke-dasharray:.5 2.5; opacity:.38; animation:jm-spin calc(70s * var(--jm-t)) linear infinite reverse; }
+.jm .jm-arc { fill:none; stroke:currentColor; }
+.jm .jm-arc-a { stroke-width:2.4; stroke-dasharray:18 7; opacity:.85; animation:jm-spin calc(16s * var(--jm-t)) linear infinite; }
+.jm .jm-arc-b { stroke-width:1.5; stroke-dasharray:30 5 10 5; stroke:var(--jm-hi); opacity:.8; animation:jm-spin calc(9s * var(--jm-t)) linear infinite reverse; }
+.jm .jm-core { fill:var(--jm-hi); filter:drop-shadow(0 0 3px var(--jm-c)); }
+.jm .jm-spark { fill:#FFF3E8; opacity:.95; }
+@keyframes jm-spin { to { transform:rotate(360deg); } }
+@keyframes jm-breathe { 0%, 100% { transform:scale(.88); opacity:.6; } 50% { transform:scale(1.12); opacity:1; } }
+[data-state="listening"] .jm { --jm-c:var(--inhale, #7fd6b4); --jm-hi:#d6fff0; }
+[data-state="thinking"] .jm { --jm-t:.45; }
+[data-state="speaking"] .jm { --jm-t:.7; --jm-hi:#FFD9BD; }
+[data-state="speaking"] .jm .jm-glow { opacity:1; }
+[data-state="off"] .jm { filter:grayscale(1); opacity:.45; --jm-t:1; }
+[data-state="off"] .jm * { animation-play-state:paused; }
+.brain-core:hover .jm-core, .brain-core:focus-visible .jm-core { filter:drop-shadow(0 0 6px var(--jm-hi)); }
+body.is-idle .jm * { animation-play-state:paused; }
+@media (prefers-reduced-motion: reduce) { .jm * { animation:none !important; } }
+/* Where the mark sits */
+.rail-sherlock .rail-ring { width:34px; height:34px; border:0; box-shadow:none; transform:none; }
+.rail-sherlock .rail-ring .jm { width:34px; height:34px; }
+.sherlock-badge { display:inline-grid; place-items:center; margin-right:8px; vertical-align:middle; }
+.harness-globe .glass-logo .jm { width:28px; height:28px; }
+.usage-glass-name .jm { width:20px; height:20px; }
+
+/* Master names in the second brain: smaller, hidden until the pointer is inside the circle or a live wire reaches them */
+.brain-master .master-label { font-size:8.6px; stroke-width:3px; opacity:0; transition:opacity .35s ease; }
+.brain-master.depth-1 .master-label { font-size:7.8px; }
+.brain-graph.in-brain .brain-master .master-label, .brain-master.busy .master-label, .brain-master:focus-visible .master-label { opacity:1; }
+@media (prefers-reduced-motion: reduce) { .brain-master .master-label { transition:none; } }
+
+/* Sherlock -> agent wires on the Home board: quiet at rest, orange and flowing while Sherlock uses that agent */
+.live-wire.sherlock-link { animation:none; }
+.live-wire.sherlock-link:not(.on) .glow, .live-wire.sherlock-link:not(.on) .flow, .live-wire.sherlock-link:not(.on) .spark { display:none; }
+.live-wire.sherlock-link:not(.on) .line { opacity:.22; }
+.live-wire.sherlock-link:not(.on) .dot { opacity:.35; }
+.live-wire.sherlock-link.on { --c:#FF7A2F; }
+.live-wire.sherlock-link.on .line { stroke-dasharray:none; opacity:1; stroke-width:1.5; }
+.live-wire.sherlock-link.on .glow { opacity:.38; }
+.live-wire.sherlock-link.on .flow { stroke:#FFE3CC; }
+@media (prefers-reduced-motion: reduce) { .live-wire.sherlock-link.on .flow { display:none; } }
+
+/* ── 2026-11-18 (the user): solid wires, Sherlock core, Agents hub, Projects ─────────────── */
+/* Every wire is solid, never dotted: AI -> model (unlit until picked) and Sherlock -> the other AIs. */
+.live-wire.handoff .line, .live-wire.sherlock-link .line, .live-wire.plug .line { stroke-dasharray:none; }
+.live-wire.plug:not(.on) .line { stroke-width:1; opacity:.16; }
+.live-wire.plug.armed:not(.on) .line { opacity:.42; stroke-width:1.2; }
+/* The AI buttons carry only the logo now. */
+.harness-cell .harness-name { display:none; }
+
+/* Sherlock: the master of the master notes, Sherlock is its inner circle. */
+.sherlock-core .sherlock-disc { fill:rgb(8 6 4 / .72); stroke:color-mix(in srgb, var(--accent, #FF7A2F) 70%, #fff); stroke-width:1.4; filter:drop-shadow(0 0 10px rgb(255 122 47 / .35)); }
+.sherlock-core .sherlock-ring { fill:none; stroke:#FFC79E; stroke-width:2.2; stroke-dasharray:.6 2.4; opacity:.5; }
+.sherlock-core .sherlock-core-name { fill:#FFF3E8; font-family:var(--font-display); font-weight:700; letter-spacing:.34em; text-anchor:middle; pointer-events:none; }
+.sherlock-core:hover .sherlock-disc, .sherlock-core:focus-visible .sherlock-disc { stroke:#fff; }
+.brain-graph.awake .sherlock-core .core-body { transform:scale(1.18); }
+.brain-spoke { stroke-dasharray:none; }
+
+/* Agents hub */
+.hub-tabs { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:4px 0 12px; }
+.hub-tab { padding:7px 14px; border:1px solid var(--line, #2a2f33); border-radius:999px; background:transparent; color:var(--soft); font:600 12.5px var(--font-display); cursor:pointer; }
+.hub-tab.active, .hub-tab:hover { color:var(--ink); border-color:var(--accent, #FF7A2F); background:color-mix(in srgb, var(--accent, #FF7A2F) 14%, transparent); }
+.hub-tabs .panel-action { margin-left:auto; }
+.hub-body { padding:16px; }
+.agent-grid, .council-grid, .project-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:12px; margin-top:10px; }
+.agent-grid .agent-card { margin:0; padding:14px; border:1px solid var(--line-soft, #22272b); border-radius:12px; display:flex; flex-direction:column; gap:8px; }
+.agent-grid .agent-card-top { justify-content:flex-start; }
+.agent-id { display:flex; flex-direction:column; min-width:0; }
+.agent-id span { color:var(--soft); font:500 11px var(--font-mono); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.agent-avatar { flex:0 0 auto; display:inline-grid; place-items:center; border-radius:50%; color:var(--av);
+  background:radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--av) 38%, transparent), color-mix(in srgb, var(--av) 10%, #07090a) 70%);
+  border:1px solid color-mix(in srgb, var(--av) 55%, transparent); box-shadow:0 0 12px color-mix(in srgb, var(--av) 25%, transparent); }
+.agent-avatar svg { width:58%; height:58%; }
+.agent-actions, .project-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:auto; }
+.agent-repos { border-top:1px solid var(--line-soft, #22272b); padding-top:8px; }
+.council-card { padding:16px; border:1px solid color-mix(in srgb, var(--council) 45%, transparent); border-radius:14px; background:linear-gradient(160deg, color-mix(in srgb, var(--council) 10%, transparent), transparent 60%); display:flex; flex-direction:column; gap:10px; }
+.council-top { display:flex; align-items:center; gap:12px; }
+.council-top div { display:flex; flex-direction:column; }
+.council-top b { color:var(--ink); font:700 15px var(--font-display); }
+.council-top span, .council-card p { color:var(--soft); font-size:12.5px; }
+.council-members { display:flex; flex-wrap:wrap; gap:8px; }
+.council-members .member { display:flex; flex-direction:column; align-items:center; gap:3px; width:64px; }
+.council-members small { color:var(--soft); font:500 10px var(--font-mono); text-align:center; overflow-wrap:anywhere; }
+.agent-build { display:grid; gap:12px; max-width:760px; }
+.agent-build label { display:grid; gap:5px; color:var(--soft); font-size:12.5px; }
+.agent-build .build-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.agent-build input, .agent-build textarea, .agent-build select, .repo-form input, .repo-form select, .project-actions select, .project-status select {
+  padding:8px 10px; border:1px solid var(--line, #2a2f33); border-radius:8px; background:rgb(0 0 0 / .35); color:var(--ink); font:13px var(--font-body, inherit); }
+.agent-build textarea { resize:vertical; }
+.repo-form { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; }
+.repo-form input { flex:1 1 180px; min-width:0; }
+.repo-list { list-style:none; margin:8px 0 0; padding:0; display:grid; gap:6px; }
+.repo-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 10px; border:1px solid var(--line-soft, #22272b); border-radius:8px; }
+.repo-row div { display:flex; flex-direction:column; min-width:0; }
+.repo-row b { color:var(--ink); font-size:13px; }
+.repo-row a { color:var(--inhale, #7FE3D0); font:12px var(--font-mono); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.repo-row small { color:var(--soft); font-size:11.5px; }
+.alive-repos { margin-top:14px; }
+.alive-repos summary { cursor:pointer; color:var(--soft); }
+.alive-repos h3 { margin:12px 0 0; color:var(--ink); font:600 12px var(--font-mono); text-transform:uppercase; letter-spacing:.1em; }
+
+/* Projects */
+.project-card { padding:14px; border:1px solid var(--line-soft, #22272b); border-radius:12px; display:flex; flex-direction:column; gap:8px; }
+.project-card.running { border-color:var(--accent, #FF7A2F); box-shadow:0 0 18px rgb(255 122 47 / .18); }
+.project-card.missing { opacity:.55; }
+.project-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.project-top b { color:var(--ink); font:700 15px var(--font-display); }
+.project-path { color:var(--soft); font:11.5px var(--font-mono); overflow-wrap:anywhere; }
+.project-card p { color:var(--soft); font-size:12.5px; margin:0; }
+.project-facts { display:flex; flex-wrap:wrap; align-items:center; gap:10px; color:var(--soft); font:500 11px var(--font-mono); }
+.project-status { display:flex; align-items:center; gap:6px; }
+@media (max-width:700px) { .agent-build .build-row { grid-template-columns:1fr; } }
+.live-wire.plug:not(.on) .spark, .live-wire.plug:not(.on) .flow, .live-wire.plug:not(.on) .glow, .live-wire.sherlock-link:not(.on) .spark { display:none; }
+
+/* ── 2026-11-18 v2 (the user): names back, bigger logos, Sherlock rim, one API keys list, Repos page ── */
+/* AI buttons: logo + name again, nothing under the name (no model line, no "now" line). */
+.harness-cell .harness-name { display:block; }
+.harness-cell > .cell-now { display:none !important; }
+.harness-orb { grid-template-columns:18px 32px minmax(0,1fr) auto; }
+.harness-globe { width:32px; height:32px; }
+.glass-logo img { width:25px; height:25px; }
+.harness-globe .glass-logo img[src$='sherlock.svg'], .harness-globe .glass-logo .jm { width:34px; height:34px; }
+/* Model logos a little bigger too. */
+.harness-stage .model-node { grid-template-columns:26px minmax(0,1fr); }
+.model-logo { width:26px; height:26px; }
+.model-logo img { width:21px; height:21px; }
+.model-logo b { font-size:15px; }
+
+/* The second brain's outer circle moves like the Sherlock mark: tick ring one way, arcs the other. */
+.rim-jm circle { fill:none; transform-box:fill-box; transform-origin:center; pointer-events:none; }
+.rim-jm .rj-ring { stroke:#FF7A2F; stroke-width:.7; opacity:.35; }
+.rim-jm .rj-ticks { stroke:#FFB27A; stroke-width:5; stroke-dasharray:.25 .75; opacity:.28; animation:jm-spin 140s linear infinite reverse; }
+.rim-jm .rj-arc-a { stroke:#FF7A2F; stroke-width:2.2; stroke-dasharray:18 7; opacity:.7; filter:drop-shadow(0 0 3px rgb(255 122 47 / .6)); animation:jm-spin 48s linear infinite; }
+.rim-jm .rj-arc-b { stroke:#FFB27A; stroke-width:1.2; stroke-dasharray:30 5 10 5; opacity:.55; animation:jm-spin 30s linear infinite reverse; }
+.brain-graph.awake .rim-jm .rj-arc-a { animation-duration:16s; opacity:.95; }
+.brain-graph.awake .rim-jm .rj-arc-b { animation-duration:9s; opacity:.8; }
+.brain-graph.awake .rim-jm .rj-ticks { animation-duration:70s; opacity:.4; }
+body.is-idle .rim-jm circle { animation-play-state:paused; }
+@media (prefers-reduced-motion: reduce) { .rim-jm circle { animation:none !important; } }
+/* Sherlock core lights when an AI reads or writes the Sherlock Master note. */
+.sherlock-core.busy .sherlock-disc { stroke:#fff; filter:drop-shadow(0 0 16px rgb(255 122 47 / .7)); }
+
+/* API keys: one list, broken keys first */
+.api-keys-head { display:flex; align-items:center; gap:12px; margin:16px 0 6px; color:var(--soft); font-size:12px; }
+.api-keys-head b { color:var(--ink); font:600 13px var(--font-display); }
+.api-keys-head button { margin-left:auto; }
+.api-key-list { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+.api-key-row { display:grid; grid-template-columns:14px minmax(0,1fr) auto; align-items:start; gap:10px; padding:10px 12px; border:1px solid var(--line-soft, #22272b); border-radius:8px; }
+.api-key-row > .dot { margin-top:5px; }
+.api-key-main { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.api-key-main b { color:var(--ink); font:600 13.5px var(--font-display); }
+.api-key-main b small { color:var(--dim); font-weight:400; }
+.api-key-state { color:var(--soft); font-size:12.5px; overflow-wrap:anywhere; }
+.api-key-main > small { color:var(--dim); font:400 11px var(--font-mono); }
+.api-key-main .key-input { margin-top:6px; }
+.api-key-actions { display:flex; gap:6px; }
+.api-key-row.state-broken, .api-key-row.state-failing { border-color:color-mix(in srgb, #FF4D4D 55%, transparent); background:rgb(255 77 77 / .05); }
+.api-key-row.state-broken .api-key-state, .api-key-row.state-failing .api-key-state { color:#FF8A8A; }
+.api-key-row.state-setup { border-color:color-mix(in srgb, var(--warn, #e0b050) 50%, transparent); }
+.api-key-row.state-resting .api-key-state { color:var(--warn, #e0b050); }
+.dot.bad { color:#FF4D4D; background:#FF4D4D; }
+.bad-count { color:#FF8A8A; }
+.keys-add .key-input input { flex:1 1 220px; min-width:0; }
+@media (max-width:700px) { .api-key-row { grid-template-columns:14px minmax(0,1fr); } .api-key-actions { grid-column:2; } }
+
+/* Agent card: the Repos button opens the card across the whole row, with every repo described. */
+.agent-grid .agent-card.expanded { grid-column:1 / -1; border-color:var(--accent, #FF7A2F); box-shadow:0 0 18px rgb(255 122 47 / .12); }
+.agent-card.expanded .agent-repos h3 { margin:4px 0 0; color:var(--ink); font:600 12px var(--font-mono); text-transform:uppercase; letter-spacing:.1em; }
+.agent-card.expanded .repo-list { grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); }
+.repo-row { align-items:flex-start; }
+.repo-row div { gap:3px; }
+.repo-desc { margin:0; color:var(--soft); font-size:12.5px; line-height:1.45; }
+.repo-kind, .repo-source { display:inline-block; margin-left:6px; padding:0 6px; border:1px solid var(--line, #2a2f33); border-radius:4px; color:var(--dim); font:500 10px/16px var(--font-mono); vertical-align:middle; }
+.repo-source { border-color:color-mix(in srgb, var(--accent, #FF7A2F) 40%, transparent); color:color-mix(in srgb, var(--accent, #FF7A2F) 80%, #fff); }
+#repos-content .hub-body { margin-bottom:14px; }
+#repos-content .hub-body h2 { margin:0 0 8px; color:var(--ink); font:600 15px var(--font-display); }
+.alive-repos summary small { margin-left:8px; color:var(--dim); font:400 11px var(--font-mono); }
+
+/* Repo categories stand out (2026-11-22): each drop-down head is a small glass bar with the
+   orange status mark, mono capitals and a count chip, like the other tiles. Same look for the shared project's groups. */
+.alive-repos { margin-top:10px; }
+.alive-repos > summary {
+  position:relative; display:flex; align-items:center; gap:10px; list-style:none;
+  padding:9px 12px 9px 18px; border-radius:6px; color:var(--ink);
+  border:1px solid var(--glass-edge, rgb(255 255 255 / .08)); border-top-color:var(--glass-edge-top, rgb(255 255 255 / .14));
+  background:var(--glass-fill, rgb(255 255 255 / .03)), rgb(8 9 11 / .2);
+  transition:border-color .15s, background-color .15s;
+}
+.alive-repos > summary::-webkit-details-marker { display:none; }
+.alive-repos > summary::before { content:''; position:absolute; left:0; top:8px; bottom:8px; width:2px; border-radius:0 2px 2px 0; background:var(--accent); }
+.alive-repos > summary::after { content:'+'; margin-left:auto; color:var(--dim); font:500 13px/1 var(--font-mono); }
+.alive-repos[open] > summary::after { content:'−'; color:var(--accent); }
+.alive-repos > summary:hover { border-color:color-mix(in srgb, var(--accent) 35%, var(--glass-edge, #26282C)); }
+.alive-repos[open] > summary { border-color:color-mix(in srgb, var(--accent) 30%, var(--glass-edge, #26282C)); background-color:color-mix(in srgb, var(--accent) 6%, rgb(8 9 11 / .2)); }
+.alive-repos .cat-name { font:600 12px var(--font-mono); text-transform:uppercase; letter-spacing:.1em; }
+.alive-repos .cat-count { min-width:18px; padding:0 6px; border-radius:9px; background:rgb(255 255 255 / .07); color:var(--soft); font:500 10.5px/16px var(--font-mono); text-align:center; }
+.alive-repos > .repo-list { margin:8px 0 4px 12px; }
+/* Room between the last category and the add form */
+.repo-add-title { margin-top:32px !important; padding-top:18px; border-top:1px solid var(--line-soft, #1A1C1F); }
+
+/* ---------- 13. Sherlock on top in the middle (2026-11-18) ---------- */
+/* Sherlock is the master: not a numbered AI row any more. His tile sits on top, centred between the AIs and the
+   models. His wires leave from his two ENDS: left port -> the left edge of every AI, right port -> the right edge
+   of every model. The outer lanes (side padding) give those wires room to run down. */
+.harness-stage { padding:0 24px; }
+.harness-stage .stage-sherlock { position:absolute; top:4px; left:50%; transform:translateX(-50%); width:clamp(156px, 44%, 214px); z-index:4; }
+.harness-stage .stage-col { padding-top:92px; }
+.harness-stage .stage-glasses, .harness-stage .stage-models { gap:clamp(10px, 4vh, 44px); }
+.harness-cell.sherlock-hub { padding:12px 18px 14px 14px; border-color:color-mix(in srgb, #FF7A2F 45%, var(--glass-line)) !important; }
+.harness-cell.sherlock-hub .harness-orb { grid-template-columns:34px minmax(0,1fr) auto; }
+.harness-cell.sherlock-hub .harness-name { letter-spacing:.14em; }
+.harness-cell.sherlock-hub.live { box-shadow:0 0 0 1px #FF7A2F, 0 0 22px rgb(255 122 47 / .35) !important; }
+.port-jl { left:-8px; }
+.port-jr { right:-8px; }
+@media (max-height: 800px) {
+  .harness-stage .stage-col { padding-top:78px; }
+  .harness-stage .stage-glasses, .harness-stage .stage-models { gap:clamp(8px, 3vh, 30px); }
+}
+
+/* Sherlock's brief in the chat: what he will hand to the AI, open it to read every line. */
+.sherlock-brief summary { cursor:pointer; color:var(--ink); }
+.sherlock-brief pre { margin:8px 0 0; white-space:pre-wrap; font:12px/1.5 var(--font-mono); color:var(--soft); }
+
+/* ---------- Workspace stack (2026-11-18) ----------
+   Sherlock HQ is the top screen of the stack and scrolls inside itself.
+   The terminal screen shows Sherlock's live task panes, side by side. */
+.main-shell { position:relative; }
+.page-area.home-mode > #page-sherlock, .page-area.home-mode > #page-projects, .page-area.home-mode > #page-agents, .page-area.home-mode > #page-repos, .page-area.home-mode > #page-memory { display:block; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-width:thin; padding:14px 18px 24px; }
+.page-area.home-mode #page-terminal { gap:10px; }
+#page-terminal.show-work #terminal-content { display:none; }
+.sherlock-work { flex:1 1 55%; min-height:0; display:flex; flex-direction:column; gap:8px; }
+.sherlock-work[hidden] { display:none; }
+#page-terminal.show-work .sherlock-work { flex:1 1 100%; }
+.work-bar { display:flex; align-items:center; gap:10px; min-height:34px; }
+.work-bar b { font-size:14px; }
+.work-hint { color:var(--muted, #8a9099); font-size:12px; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.work-grid { flex:1; min-height:0; display:grid; gap:10px; grid-template-columns:1fr; grid-auto-rows:minmax(0, 1fr); }
+.work-grid[data-count="2"] { grid-template-columns:1fr 1fr; }
+.work-grid[data-count="3"] { grid-template-columns:repeat(3, 1fr); }
+.work-grid[data-count="4"] { grid-template-columns:1fr 1fr; }
+.work-pane { min-width:0; min-height:0; display:flex; flex-direction:column; border:1px solid var(--line-strong); border-radius:3px; background:var(--term-bg); overflow:hidden; }
+.work-pane.is-ok { border-color:color-mix(in srgb, #3ecf8e 55%, var(--line-strong)); }
+.work-pane.is-failed, .work-pane.is-stopped { border-color:color-mix(in srgb, #e0a040 55%, var(--line-strong)); }
+.work-head { display:flex; align-items:center; gap:8px; padding:6px 10px; border-bottom:1px solid var(--line-soft); font-size:12px; }
+.work-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.work-state { color:var(--muted, #8a9099); }
+.work-stop { padding:2px 10px; font-size:12px; }
+.work-term { flex:1; min-height:0; padding:8px 10px; }
+.work-term .xterm { height:100%; }
+/* Jump to the very top / bottom, on every page */
+.jump-buttons { position:absolute; right:8px; top:50%; transform:translateY(-50%); z-index:30; display:flex; flex-direction:column; gap:6px; opacity:.55; transition:opacity .2s; }
+.jump-buttons:hover, .jump-buttons:focus-within { opacity:1; }
+.jump-btn { width:32px; height:32px; border-radius:50%; border:1px solid var(--line-strong); background:var(--raised); color:inherit; font-size:16px; line-height:1; cursor:pointer; }
+.jump-btn:hover { background:var(--surface); }
+@media (max-width: 900px) { .work-grid[data-count] { grid-template-columns:1fr; } }
+
+/* (2026-11-18) The side labels fit the rail: "WORKSPACE" lost its W with the wide letter spacing. */
+.nav-item > span:last-child { max-width:100%; letter-spacing:.06em; white-space:nowrap; }
+/* The terminal text stops before the scrollbar, so the last column is never under it. */
+.terminal-canvas .xterm, .work-term .xterm { padding-right:14px; }
+/* "WORKSPACE" is the longest label: a slightly smaller size keeps every letter inside the rail. */
+.nav-item > span:last-child { font-size:10px; }
+/* The ⤒ ⤓ jump buttons get their own lane on the right, so they never sit on the terminal or a panel. */
+.page-area.home-mode > .page { padding-right:56px !important; }
+
+/* (2026-11-18) Bigger, clearer side rail: wider rail so the larger labels never touch an edge. */
+:root { --rail-w:92px; }
+.nav-item { height:62px; gap:5px; }
+.nav-item > span:last-child { font-size:12px; letter-spacing:.05em; }
+.nav-icon, .nav-icon svg { width:24px; height:24px; }
+.rail-sherlock { height:66px; font-size:12px !important; }
+
+/* ---------- Sherlock core takes the pointer (Claude Code, 2026-11-22) ----------
+   The link lines are drawn on top of the core and caught about 64% of the inner circle, so hover and click
+   on Sherlock failed. Lines never need the mouse, so they let it pass through. */
+.brain-spokes, .brain-edges, .brain-tethers, .brain-ages,
+.brain-spokes *, .brain-edges *, .brain-tethers *, .brain-ages * { pointer-events:none !important; }
+
+/* ---------- Workspace fixes (Claude Code, 2026-11-22, asked by the user) ---------- */
+/* 2. The second brain opens up on HOVER over the core or a CLICK on it (the click opens Sherlock = "awake").
+      At rest it looks as before. Opened: the outer circles split into arcs that open up and turn, like the inner
+      circles of the Sherlock mark, and the luminous core grows a little and pulses with a stronger glow. */
+:is(.brain-graph.awake, .brain-graph:has(.brain-core:hover)) .rim-scale { transform:scale(1.022); }
+:is(.brain-graph.awake, .brain-graph:has(.brain-core:hover)) .rim-arcs { stroke-dasharray:var(--arc) var(--gap); stroke:#FF9A5C; stroke-width:2.4; filter:drop-shadow(0 0 5px var(--accent)); animation:rim-turn 16s linear infinite; }
+:is(.brain-graph.awake, .brain-graph:has(.brain-core:hover)) .rim-jm .rj-arc-a { animation-duration:16s; opacity:.95; }
+:is(.brain-graph.awake, .brain-graph:has(.brain-core:hover)) .rim-jm .rj-arc-b { animation-duration:9s; opacity:.8; }
+:is(.brain-graph.awake, .brain-graph:has(.brain-core:hover)) .rim-jm .rj-ticks { animation-duration:70s; opacity:.4; }
+:is(.brain-graph.awake, .brain-graph:has(.brain-core:hover)) .sherlock-core .core-body { transform:scale(1.32); }
+:is(.brain-graph.awake, .brain-graph:has(.brain-core:hover)) .brain-core .core-pulse { animation:core-pulse-big 2.4s ease-in-out infinite; }
+:is(.brain-graph.awake, .brain-graph:has(.brain-core:hover)) .brain-core .core-glow { opacity:1; }
+:is(.brain-graph.awake, .brain-graph:has(.brain-core:hover)) .sherlock-core .sherlock-disc { animation:core-disc-glow 2.4s ease-in-out infinite; }
+@keyframes core-pulse-big { 0%, 100% { transform:scale(.96); filter:drop-shadow(0 0 6px rgb(255 122 47 / .55)); } 50% { transform:scale(1.22); filter:drop-shadow(0 0 18px rgb(255 140 70 / .95)); } }
+@keyframes core-disc-glow { 0%, 100% { filter:drop-shadow(0 0 10px rgb(255 122 47 / .4)); } 50% { filter:drop-shadow(0 0 26px rgb(255 122 47 / .85)); } }
+@media (prefers-reduced-motion: reduce) {
+  :is(.brain-graph.awake, .brain-graph:has(.brain-core:hover)) .rim-arcs, :is(.brain-graph.awake, .brain-graph:has(.brain-core:hover)) .core-pulse, :is(.brain-graph.awake, .brain-graph:has(.brain-core:hover)) .sherlock-disc { animation:none !important; }
+}
+
+/* 3. Usage, This PC and Network are screens of the one scroll too: they scroll inside themselves like Notes. */
+.page-area.home-mode > #page-usage, .page-area.home-mode > #page-network, .page-area.home-mode > #page-devices { display:block; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-width:thin; padding:14px 18px 24px; }
+
+/* 4. Inside a project (entered from Projects): a small banner on the Workspace says where the AI will work. */
+.project-banner { position:absolute; z-index:9; top:58px; left:50%; transform:translateX(-50%); max-width:min(720px, calc(100% - 32px)); display:flex; align-items:center; gap:12px; padding:8px 10px 8px 16px; border:1px solid color-mix(in srgb, #FF7A2F 55%, var(--line-strong)); border-radius:6px; background:rgb(14 10 8 / .92); box-shadow:0 0 22px rgb(255 122 47 / .22); font-size:13px; }
+.project-banner[hidden] { display:none; }
+.project-banner .pb-kicker { color:#FF9A5C; font:600 10.5px var(--font-mono); letter-spacing:.14em; text-transform:uppercase; }
+.project-banner b { color:var(--ink); white-space:nowrap; }
+.project-banner .pb-hint { min-width:0; color:var(--soft); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.project-banner code { font-size:12px; color:var(--ink); }
+
+/* ── Kaggle page (Claude Code, 2026-11-29): make videos on Kaggle's free GPUs ───────────────── */
+.kg-bar { height:5px; border-radius:3px; background:var(--line-soft); overflow:hidden; }
+.kg-bar i { display:block; height:100%; background:#20beff; transition:width .4s ease; }
+@media (prefers-reduced-motion: reduce) { .kg-bar i { transition:none; } }
+
+
+/* ---------- Kaggle Spy (2026-11-30) ---------- */
+/* Tiles that do not fit get slimmer, then lose their second line, so the last tile (Kaggle Spy) is never cut off. */
+.harness-stage .stage-col.tight .model-node, .harness-stage .stage-col.tight .harness-cell { padding-top:5px !important; padding-bottom:5px !important; }
+.harness-stage .stage-col.tighter .model-node .model-sub { display:none !important; }
+.harness-stage .stage-col.tighter .model-node { padding-top:4px !important; padding-bottom:4px !important; }
+.ks-led { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--dim); flex:0 0 auto; }
+.ks-led[data-state="starting"] { background:#ffd166; animation:ks-blink 1.2s ease-in-out infinite; }
+.ks-led[data-state="ready"] { background:#20beff; box-shadow:0 0 8px #20beff; }
+@keyframes ks-blink { 50% { opacity:.35; } }
+@media (prefers-reduced-motion: reduce) { .ks-led[data-state="starting"] { animation:none; } }
+.hq-kspy { display:inline-flex; align-items:center; gap:8px; }
+.ks-grid { align-items:start; }
+.ks-side { display:grid; gap:14px; }
+.ks-status { display:grid; gap:8px; }
+.ks-line { display:flex; align-items:center; gap:8px; }
+.ks-line b { font-weight:600; }
+.ks-status small { color:var(--dim); font-size:12.5px; line-height:1.4; }
+.ks-models { border:1px solid var(--line-soft); border-radius:10px; padding:8px 12px 10px; margin:0; display:grid; gap:8px; }
+.ks-models legend { color:var(--dim); font-size:12px; padding:0 4px; }
+.ks-models label { display:flex; align-items:flex-start; gap:8px; cursor:pointer; }
+.ks-models label span { display:grid; }
+.ks-models small { color:var(--dim); font-size:12px; }
+.ks-models[disabled] { opacity:.6; }
+.ks-buttons { display:flex; gap:10px; flex-wrap:wrap; }
+.ks-chat-panel { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:min(68vh, 640px); }
+.ks-head-actions { display:flex; gap:8px; }
+.ks-head-actions [aria-pressed="true"] { color:#20beff; border-color:#20beff; }
+.ks-log { overflow-y:auto; display:flex; flex-direction:column; gap:12px; padding:4px 2px 12px; min-height:220px; max-height:58vh; }
+.ks-msg { display:grid; gap:4px; max-width:88%; }
+.ks-msg.user { align-self:flex-end; text-align:right; }
+.ks-who { color:var(--dim); font:500 11px/14px var(--font-mono); letter-spacing:.08em; text-transform:uppercase; }
+.ks-text { white-space:pre-wrap; line-height:1.55; padding:9px 12px; border-radius:10px; border:1px solid var(--line-soft); text-align:left; }
+.ks-msg.user .ks-text { border-color:color-mix(in srgb, var(--accent) 45%, var(--line-soft)); }
+.ks-msg.assistant .ks-text { border-color:color-mix(in srgb, #20beff 40%, var(--line-soft)); }
+.ks-msg.error .ks-text { border-color:color-mix(in srgb, #ff5d5d 60%, var(--line-soft)); color:var(--soft); }
+.ks-form { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:end; border-top:1px solid var(--line-soft); padding-top:12px; }
+.ks-form textarea { width:100%; resize:vertical; min-height:52px; max-height:30vh; padding:10px 12px; border-radius:10px; border:1px solid var(--line-input); background:transparent; color:var(--ink); font:inherit; line-height:1.5; }
+.ks-form textarea:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.ks-form-actions { display:flex; gap:8px; align-items:center; }
+.ks-mic { width:40px; height:40px; display:grid; place-items:center; }
+.ks-mic svg { width:20px; height:20px; }
+.ks-mic.recording { color:#fff; background:color-mix(in srgb, #20beff 35%, transparent); box-shadow:0 0 0 2px #20beff, 0 0 18px color-mix(in srgb, #20beff 50%, transparent); }
+@media (max-width: 1100px) { .ks-side, .ks-chat-panel { grid-column:1 / -1; } }
+
+/* (2026-12-04) Workspace motion plays once: current through the wires and the arcs turning round the
+   circle run for the first 6 s the map is shown, then freeze (paused, so nothing jumps and nothing repaints). */
+body.ws-still #page-overview *, body.ws-still #page-overview *::before, body.ws-still #page-overview *::after { animation-play-state:paused !important; }

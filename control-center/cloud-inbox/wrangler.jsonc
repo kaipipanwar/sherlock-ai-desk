@@ -1,0 +1,7 @@
+{
+  // PRANA cloud inbox. Wrangler creates the KV box by itself on the first deploy.
+  "name": "prana-inbox",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  "kv_namespaces": [{ "binding": "INBOX" }]
+}

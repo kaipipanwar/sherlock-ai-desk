@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- (2026-11-22 v2) Long press the Sherlock icon: "Talk to Sherlock" opens the app already listening.
+     Drag it to the home screen to get a one-tap Sherlock button. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="listen" android:enabled="true" android:icon="@drawable/ic_sherlock"
+        android:shortcutShortLabel="@string/talk_short" android:shortcutLongLabel="@string/talk_long">
+        <intent android:action="com.sherlockaidesk.app.LISTEN"
+            android:targetPackage="com.sherlockaidesk.app" android:targetClass="com.sherlockaidesk.app.MainActivity" />
+    </shortcut>
+</shortcuts>

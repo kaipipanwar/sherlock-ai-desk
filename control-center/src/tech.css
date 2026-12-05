@@ -1,0 +1,125 @@
+/* Hallmark · checked: 2026-11-22 · genre: hud-console (inferred) · shape: app screen
+ * floor: 0 FAIL · fixed: 10 (20, 39a, 48, 67) · built: the project · redesign: polish */
+/* Sherlock · Tech layer (2026-11-22, Claude Code).
+   1. The top bar is back: the section you are in shows as an orange tag, so you know where you are
+      without looking at the left panel.
+   2. A technical HUD feel in the same black + orange colours: numbered nav, a scan line under the top bar,
+      brighter corner brackets on hover, mono readouts, a faint scan texture.
+   Follows the Hallmark floor (tools/hallmark): colours through tokens, no `transition: all`, focus visible at once,
+   every animation has a reduced-motion fallback.
+   Loaded after glass.css and only overrides. Roll back = remove the tech.css import in renderer.js. */
+
+:root {
+  --tag-bg:var(--accent, #FF7A2F);
+  --tag-ink:var(--on-accent, #140800);
+  --tag-dim:color-mix(in srgb, var(--tag-ink) 62%, var(--tag-bg));
+  --scan:color-mix(in srgb, var(--accent, #FF7A2F) 55%, transparent);
+  --hud-tick:color-mix(in srgb, var(--accent, #FF7A2F) 35%, var(--line, #26282C));
+  --bar-bg:linear-gradient(180deg, rgb(255 255 255 / .035), rgb(255 255 255 / 0));
+  --bk-hot:color-mix(in srgb, var(--accent, #FF7A2F) 80%, #fff);
+  --scroll-base:#222; --scan-line:rgb(255 255 255 / .012);
+}
+
+/* ---------- 1. Top bar with the orange section tag ---------- */
+.topbar {
+  display:flex !important; position:relative; z-index:3; flex:none;
+  align-items:center; justify-content:space-between; gap:16px;
+  height:46px; padding:0 20px 0 16px;
+  border-bottom:1px solid var(--line); background:var(--bar-bg), var(--ground);
+}
+/* A ruler of small ticks along the bottom edge, like a HUD scale */
+.topbar::before {
+  content:''; position:absolute; left:0; right:0; bottom:-1px; height:5px; pointer-events:none;
+  background:repeating-linear-gradient(90deg, var(--hud-tick) 0 1px, transparent 1px 12px) bottom / 100% 3px no-repeat,
+             repeating-linear-gradient(90deg, var(--hud-tick) 0 1px, transparent 1px 60px) bottom / 100% 5px no-repeat;
+  opacity:.55;
+}
+/* The scan line: one short orange light that runs along the bottom edge */
+.topbar::after {
+  content:''; position:absolute; left:0; bottom:-1px; width:22%; height:1px; pointer-events:none;
+  background:linear-gradient(90deg, transparent, var(--scan), transparent);
+  animation:tech-scan 7s linear infinite;
+}
+@keyframes tech-scan { from { transform:translateX(-100%); } to { transform:translateX(560%); } }
+
+.top-title { display:flex; align-items:center; gap:16px; min-width:0; }
+#page-title {
+  display:inline-flex; align-items:center; gap:8px; flex:none;
+  padding:8px 16px 8px 12px;
+  background:var(--tag-bg); color:var(--tag-ink);
+  font:700 19px/1 var(--font-display); letter-spacing:0; white-space:nowrap;
+  clip-path:polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  box-shadow:0 0 22px color-mix(in srgb, var(--tag-bg) 45%, transparent);
+}
+/* The section number, darker, inside the tag: 01 / SHERLOCK HQ */
+#page-title[data-idx]::before {
+  content:attr(data-idx) ' /'; color:var(--tag-dim);
+  font:600 12px/1 var(--font-mono); letter-spacing:0;
+}
+#page-title.tag-in { animation:tag-in .45s cubic-bezier(.2,.8,.2,1); }
+@keyframes tag-in { from { opacity:.35; transform:translateX(-6px); filter:brightness(1.6); } to { opacity:1; transform:none; filter:none; } }
+#page-sub {
+  min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+  color:var(--dim); font:500 12px/1.2 var(--font-mono); letter-spacing:.02em;
+}
+#page-sub::before { content:'// '; color:color-mix(in srgb, var(--accent) 70%, transparent); }
+
+.top-actions { display:flex; align-items:center; gap:8px; flex:none; }
+.top-clock {
+  color:var(--soft); font:500 12px/1 var(--font-mono); font-variant-numeric:tabular-nums; letter-spacing:0;
+  padding:8px 12px; border:1px solid var(--line-soft);
+}
+.top-mode {
+  display:inline-flex; align-items:center; gap:8px; height:30px; padding:0 12px;
+  border:1px solid var(--line-soft); border-radius:0; background:transparent; color:var(--soft);
+  font:600 13px/1 var(--font-display); letter-spacing:0; text-transform:none; cursor:pointer;
+  transition:border-color .2s, color .2s;
+}
+.top-mode:hover { border-color:var(--accent); color:var(--ink); }
+.top-mode:active, .top-open:active { transform:translateY(1px); filter:brightness(1.2); }
+.top-mode:focus-visible, .top-open:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.top-mode .led { width:6px; height:6px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px var(--accent); }
+.top-open { height:30px; border-radius:0 !important; font:600 13px/1 var(--font-display) !important; letter-spacing:0; text-transform:none; }
+@media (max-width: 1100px) { #page-sub { display:none; } .top-mode span { display:none; } }
+
+/* ---------- 2. Numbered nav: 01, 02 ... in the corner of each item ---------- */
+.side-nav { counter-reset:nav; }
+.nav-item { counter-increment:nav; }
+.nav-item::before, .nav-item.active::before {
+  content:none !important; /* (2026-11-22) numbers removed */
+  position:absolute; top:6px; right:7px; left:auto; width:auto; height:auto; margin:0;
+  border-radius:0; background:none !important;
+  color:var(--faint); font:500 9px/1 var(--font-mono); letter-spacing:0;
+}
+.nav-item.active::before { color:var(--accent); }
+
+/* ---------- 3. Panels: corner brackets light up orange on hover ---------- */
+.panel:hover, .metric-card:hover, .agent-card:hover, .resource-card:hover, .usage-glass:hover { --bk:var(--bk-hot); --bk-len:14px; }
+
+/* Numbers read like instruments: mono, even widths */
+.metric-card b, .metric-value { font-family:var(--font-mono) !important; font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
+
+/* Inputs: an orange edge when you type */
+input:not([type="checkbox"]):not([type="radio"]):focus-visible, textarea:focus-visible, select:focus-visible {
+  outline:1px solid var(--accent); outline-offset:0;
+  box-shadow:0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent), 0 0 18px color-mix(in srgb, var(--accent) 14%, transparent) !important;
+}
+
+/* Thin orange scrollbars */
+* { scrollbar-color:color-mix(in srgb, var(--accent) 45%, var(--scroll-base)) transparent; }
+::-webkit-scrollbar { width:6px; height:6px; }
+::-webkit-scrollbar-thumb { background:color-mix(in srgb, var(--accent) 40%, var(--scroll-base)); }
+::-webkit-scrollbar-track { background:transparent; }
+
+/* ---------- 4. A faint scan texture over the work area (very light, never over text contrast) ---------- */
+.main-shell::after {
+  content:''; position:absolute; inset:0; z-index:2; pointer-events:none;
+  background:repeating-linear-gradient(180deg, var(--scan-line) 0 1px, transparent 1px 3px);
+}
+
+/* ---------- 5. Reduced motion: everything stands still ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .topbar::after, #page-title.tag-in { animation:none !important; }
+  .top-mode { transition:none !important; }
+}
+body.is-idle .topbar::after { animation-play-state:paused; }

@@ -1,0 +1,74 @@
+<!-- Sherlock brain circle for the phone (2026-11-22). The same shapes, sizes and colours as the second brain circle
+     in the desktop app (control-center/src/renderer.js renderBrain + rimSherlock + sherlockMarkParts, styles in glass.css).
+     Source of truth for BOTH phone pages: control-center/public/mobile.html and phone-app/app/src/main/assets/phone.html.
+     Put it into the voice screen with:  el.innerHTML = sherlockBrainSvg();   The voice screen's data-state
+     (idle / listening / thinking / speaking) changes the colours and speed, like on the laptop. -->
+<style>
+  .pb { position:absolute; left:50%; top:46%; width:min(98vw, 84vh); aspect-ratio:1; transform:translate(-50%, -50%); pointer-events:none; overflow:visible; }
+  /* Only the parts that spin or breathe turn round their own middle (as in glass.css). Never set this on every
+     group: the group that scales the Sherlock mark would then move off centre. */
+  .pb .core, .pb .core-glow, .pb .rim-arcs, .pb .rj-ticks, .pb .rj-arc-a, .pb .rj-arc-b,
+  .pb .jm-glow, .pb .jm-ticks, .pb .jm-arc { transform-box:fill-box; transform-origin:center; }
+  .pb .age-ring { fill:none; stroke:#A87548; stroke-opacity:.22; stroke-width:.8; stroke-dasharray:2 5; }
+  .pb .sphere-rim { fill:none; stroke:rgb(255 122 47 / .22); stroke-width:1; }
+  .pb .rim-arcs { fill:none; stroke:#FF9A5C; stroke-width:2.4; stroke-dasharray:var(--arc) var(--gap); filter:drop-shadow(0 0 5px #FF7A2F); animation:pb-spin 16s linear infinite; opacity:.55; transition:opacity .5s; }
+  .pb .rj-ring { fill:none; stroke:#FF7A2F; stroke-width:.7; opacity:.35; }
+  .pb .rj-ticks { fill:none; stroke:#FFB27A; stroke-width:5; stroke-dasharray:.25 .75; opacity:.3; animation:pb-spin 140s linear infinite reverse; }
+  .pb .rj-arc-a { fill:none; stroke:#FF7A2F; stroke-width:2.2; stroke-dasharray:18 7; opacity:.75; filter:drop-shadow(0 0 3px rgb(255 122 47 / .6)); animation:pb-spin 48s linear infinite; }
+  .pb .rj-arc-b { fill:none; stroke:#FFB27A; stroke-width:1.2; stroke-dasharray:30 5 10 5; opacity:.55; animation:pb-spin 30s linear infinite reverse; }
+  .pb .core { transform:scale(calc(1 + var(--lvl, 0) * .35)); transition:transform .12s linear; }
+  .pb .sherlock-disc { fill:rgb(8 6 4 / .72); stroke:#FFA170; stroke-width:1.4; filter:drop-shadow(0 0 10px rgb(255 122 47 / .35)); animation:pb-disc 2.4s ease-in-out infinite; }
+  .pb .sherlock-ring { fill:none; stroke:#FFC79E; stroke-width:2.2; stroke-dasharray:.6 2.4; opacity:.5; }
+  .pb .core-glow { animation:pb-breathe 4s ease-in-out infinite; }
+  .pb { --jm-c:#FF7A2F; --jm-hi:#FFB27A; --jm-t:1; }
+  .pb .jm-glow { animation:pb-jm-breathe calc(4s * var(--jm-t)) ease-in-out infinite; }
+  .pb .jm-ring { fill:none; stroke:var(--jm-c); stroke-width:.7; }
+  .pb .jm-ring-out { opacity:.5; } .pb .jm-ring-in { opacity:.38; }
+  .pb .jm-ticks { fill:none; stroke:var(--jm-hi); stroke-width:3.2; stroke-dasharray:.5 2.5; opacity:.38; animation:pb-spin calc(70s * var(--jm-t)) linear infinite reverse; }
+  .pb .jm-arc { fill:none; stroke:var(--jm-c); }
+  .pb .jm-arc-a { stroke-width:2.4; stroke-dasharray:18 7; opacity:.85; animation:pb-spin calc(16s * var(--jm-t)) linear infinite; }
+  .pb .jm-arc-b { stroke-width:1.5; stroke-dasharray:30 5 10 5; stroke:var(--jm-hi); opacity:.8; animation:pb-spin calc(9s * var(--jm-t)) linear infinite reverse; }
+  .pb .jm-core { fill:var(--jm-hi); filter:drop-shadow(0 0 3px var(--jm-c)); }
+  .pb .jm-spark { fill:#FFF3E8; opacity:.95; }
+  /* States, as on the laptop: listening turns blue, thinking spins fast, speaking glows bright */
+  [data-state="listening"] .pb { --jm-c:#5AA9FF; --jm-hi:#D6ECFF; }
+  [data-state="listening"] .pb .core-glow { filter:hue-rotate(180deg) saturate(1.4); }
+  [data-state="thinking"] .pb { --jm-t:.45; }
+  [data-state="speaking"] .pb { --jm-t:.7; --jm-hi:#FFD9BD; }
+  :is([data-state="listening"], [data-state="thinking"], [data-state="speaking"]) .pb .rim-arcs { opacity:1; }
+  :is([data-state="listening"], [data-state="thinking"], [data-state="speaking"]) .pb .rj-arc-a { animation-duration:16s; opacity:.95; }
+  :is([data-state="listening"], [data-state="thinking"], [data-state="speaking"]) .pb .rj-arc-b { animation-duration:9s; opacity:.8; }
+  @keyframes pb-spin { to { transform:rotate(360deg); } }
+  @keyframes pb-breathe { 0%, 100% { transform:scale(.92); } 50% { transform:scale(1.1); } }
+  @keyframes pb-jm-breathe { 0%, 100% { transform:scale(.88); opacity:.6; } 50% { transform:scale(1.12); opacity:1; } }
+  @keyframes pb-disc { 0%, 100% { filter:drop-shadow(0 0 10px rgb(255 122 47 / .4)); } 50% { filter:drop-shadow(0 0 26px rgb(255 122 47 / .85)); } }
+  @media (prefers-reduced-motion: reduce) { .pb * { animation:none !important; } }
+</style>
+<script>
+// Draws the circle. Sizes follow the laptop: rim R, rim rings at R+16 / R+10 / R+4.5 / R-3, core = R x 0.2.
+function sherlockBrainSvg() {
+  const R = 170, coreR = R * 0.2, C = 2 * Math.PI * R;
+  const c = (cls, r, extra = '') => `<circle class="${cls}" cx="0" cy="0" r="${r.toFixed(1)}" ${extra}/>`;
+  const ages = [0.38, 0.56, 0.74, 0.9].map((k) => c('age-ring', R * k)).join('');
+  const k = (coreR * 0.7 / 46).toFixed(4);
+  const mark = `<g transform="scale(${k}) translate(-50 -50)">`
+    + '<circle class="jm-glow" cx="50" cy="50" r="34" fill="url(#pb-jm-glow)"/>'
+    + '<circle class="jm-ring jm-ring-out" cx="50" cy="50" r="46"/>'
+    + '<circle class="jm-ticks" cx="50" cy="50" r="42" pathLength="120"/>'
+    + '<circle class="jm-arc jm-arc-a" cx="50" cy="50" r="37" pathLength="100"/>'
+    + '<circle class="jm-arc jm-arc-b" cx="50" cy="50" r="31.5" pathLength="100"/>'
+    + '<circle class="jm-ring jm-ring-in" cx="50" cy="50" r="26"/>'
+    + '<circle cx="50" cy="50" r="20" fill="url(#pb-jm-core)"/>'
+    + '<circle class="jm-core" cx="50" cy="50" r="16"/>'
+    + '<circle class="jm-spark" cx="50" cy="50" r="7"/></g>';
+  return `<svg class="pb" viewBox="-200 -200 400 400" aria-hidden="true" focusable="false"><defs>`
+    + '<radialGradient id="pb-core-glow"><stop offset="0" stop-color="#FFB27A" stop-opacity=".95"/><stop offset=".18" stop-color="#FF7A2F" stop-opacity=".75"/><stop offset=".5" stop-color="#E2531B" stop-opacity=".22"/><stop offset="1" stop-color="#E2531B" stop-opacity="0"/></radialGradient>'
+    + '<radialGradient id="pb-jm-glow"><stop offset="0" stop-color="#FFB27A" stop-opacity=".9"/><stop offset=".45" stop-color="#FF7A2F" stop-opacity=".45"/><stop offset="1" stop-color="#E2531B" stop-opacity="0"/></radialGradient>'
+    + '<radialGradient id="pb-jm-core"><stop offset="0" stop-color="#FFF3E8"/><stop offset=".35" stop-color="#FFB27A"/><stop offset=".8" stop-color="#FF7A2F"/><stop offset="1" stop-color="#FF7A2F" stop-opacity="0"/></radialGradient></defs>'
+    + c('sphere-rim', R) + c('rim-arcs', R, `style="--arc:${(C / 5 - 70).toFixed(1)}px;--gap:70px"`)
+    + c('rj-ring', R + 16, 'pathLength="100"') + c('rj-ticks', R + 10, 'pathLength="240"') + c('rj-arc-a', R + 4.5, 'pathLength="100"') + c('rj-arc-b', R - 3, 'pathLength="100"')
+    + `<g>${ages}</g>`
+    + `<g class="core"><circle class="sherlock-disc" r="${coreR.toFixed(1)}"/><circle class="sherlock-ring" r="${(coreR * 0.93).toFixed(1)}" pathLength="120"/>`
+    + `<g class="core-glow"><circle r="${(coreR * 1.6).toFixed(1)}" fill="url(#pb-core-glow)"/>${mark}</g></g></svg>`;
+}
+</script>

@@ -1,0 +1,13 @@
+/* Light looks by hardware level (Claude Code, 2026-12-05; advice from GPT-6-Astra and Fable).
+   Glass blur (backdrop-filter) makes the graphics process redraw everything behind each panel: the biggest drawing
+   cost in the window. body.fx-light = no blur (Standard PCs). body.fx-off = no blur, no animations, no transitions
+   (Lite PCs). The Terminal page never blurs: terminal text changes many times a second and blur would redraw it all. */
+body.fx-light *, body.fx-light *::before, body.fx-light *::after,
+body.fx-off *, body.fx-off *::before, body.fx-off *::after,
+body.page-terminal *, body.page-terminal *::before, body.page-terminal *::after {
+  backdrop-filter: none !important;
+}
+body.fx-off *, body.fx-off *::before, body.fx-off *::after {
+  animation: none !important;
+  transition: none !important;
+}

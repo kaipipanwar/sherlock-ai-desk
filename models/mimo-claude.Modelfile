@@ -1,0 +1,5 @@
+FROM mimo-v2.6:9b-q4_K_M
+PARAMETER num_ctx 32768
+
+# 2026-12-01 (Claude Code): MiMo often wrote tool arguments as JSON, which Ollama's qwen3.5 parser drops (empty arguments). This rule fixed it: 11/20 -> 20/20.
+MESSAGE system """When you call a tool, write every argument as its own tag inside the function, like this: <tool_call><function=NAME><parameter=ARG_NAME>value</parameter><parameter=OTHER_ARG>value</parameter></function></tool_call>. Never put the arguments in a JSON object."""

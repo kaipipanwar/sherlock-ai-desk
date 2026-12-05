@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#000000">
+<title>Sherlock phone</title>
+<!-- Sherlock phone mode (2026-11-22, Claude Code).
+     Built INTO the Android app, so it works when the laptop is off.
+     Sherlock here thinks with free cloud AIs that need no key (Kilo, Blockrun, Pollinations, LLM7 ...),
+     called by the app itself (MainActivity.ask), and does tasks on the phone (MainActivity.act).
+     Edit phone.src.html, then run build-phone-page.cjs: it adds the brain circle and writes app/src/main/assets/phone.html. -->
+<style>
+  :root { color-scheme:dark;
+    --ground:#000; --surface:#0B0B0C; --raised:#141416; --line:#26282C; --line-soft:#1A1C1F;
+    --ink:#EFEAE3; --soft:#B9B4AD; --dim:#7F848B; --faint:#4A4E54;
+    --accent:#FF7A2F; --on-accent:#140800; --inhale:#5AA9FF; --ok:#5BD08A; --crit:#FF5148;
+    --mono:ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; --body:system-ui, -apple-system, "Segoe UI", sans-serif; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; background:var(--ground); color:var(--ink); font:15px/1.45 var(--body); overflow-x:clip; }
+  body { display:flex; flex-direction:column; height:100dvh; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); overflow:hidden;
+    background:repeating-linear-gradient(180deg, rgb(255 255 255 / .012) 0 1px, transparent 1px 3px), var(--ground); }
+  button, input { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  :focus-visible { outline:2px solid var(--inhale); outline-offset:2px; }
+
+  /* Top bar: the orange tag says where you are, like the laptop app */
+  .bar { position:relative; display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid var(--line); flex:none; z-index:3; background:#000; }
+  .bar::after { content:''; position:absolute; left:0; right:0; bottom:-1px; height:4px; pointer-events:none; opacity:.55;
+    background:repeating-linear-gradient(90deg, rgb(255 122 47 / .4) 0 1px, transparent 1px 10px) bottom / 100% 3px no-repeat; }
+  .tag { display:inline-flex; align-items:center; gap:6px; padding:6px 13px 6px 10px; background:var(--accent); color:var(--on-accent); font:700 16px/1 var(--body);
+    clip-path:polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); box-shadow:0 0 18px rgb(255 122 47 / .45); }
+  .tag small { font:600 11px/1 var(--mono); opacity:.62; }
+  .pill { margin-left:auto; display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border:1px solid var(--line); color:var(--soft); font:500 11.5px/1 var(--mono); white-space:nowrap; }
+  .pill i { width:6px; height:6px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px var(--accent); }
+  .pill.home i { background:var(--ok); box-shadow:0 0 8px var(--ok); }
+  .bar .ghost { min-height:36px; padding:0 12px; border:1px solid rgb(255 122 47 / .45); background:transparent; font-size:13px; }
+  .bar .ghost:active { background:rgb(255 122 47 / .15); }
+
+  main { position:relative; flex:1; min-height:0; }
+  .view { position:absolute; inset:0; display:none; }
+  .view.on { display:block; }
+
+  /* Sherlock view: the circle fills the screen */
+  #v-sherlock { overflow:hidden; background:radial-gradient(circle at 50% 46%, #1c0b02 0%, #070300 42%, #000 76%); --lvl:0; touch-action:manipulation; user-select:none; -webkit-user-select:none; }
+  #circle-hit { position:absolute; left:50%; top:46%; width:min(70vw, 56vh); aspect-ratio:1; transform:translate(-50%, -50%); border-radius:50%; border:0; background:transparent; z-index:2; }
+  .say { position:absolute; left:0; right:0; bottom:0; z-index:2; padding:0 16px 12px; text-align:center; pointer-events:none; }
+  .say > * { pointer-events:auto; }
+  #state { color:var(--accent); font:600 13px/1.2 var(--mono); text-shadow:0 0 12px rgb(255 122 47 / .7); pointer-events:none; }
+  #heard { margin:6px auto 0; max-width:520px; min-height:1.3em; color:var(--soft); font-size:14px; font-style:italic; pointer-events:none; }
+  #said { margin:6px auto 10px; max-width:520px; max-height:28vh; overflow:auto; font-size:18px; line-height:1.4; text-shadow:0 1px 8px #000; overscroll-behavior:contain; }
+  #said:empty { display:none; }
+  .chips { display:flex; gap:8px; overflow-x:auto; padding:2px 0 10px; scrollbar-width:none; justify-content:flex-start; }
+  .chips button { flex:none; min-height:38px; padding:0 13px; border:1px solid rgb(255 122 47 / .35); background:rgb(0 0 0 / .55); color:var(--soft); font-size:13px; white-space:nowrap; }
+  .chips button:active { background:rgb(255 122 47 / .18); color:var(--ink); }
+
+  /* (2026-11-22 v3) The commands dropdown under the Sherlock circle. It opens upward, over the circle. */
+  .cmds { position:relative; padding:2px 0 10px; }
+  .cmd-toggle { width:100%; min-height:44px; border:1px solid rgb(255 122 47 / .45); background:rgb(0 0 0 / .55); color:var(--ink); font:700 13px/1 var(--mono); letter-spacing:.14em; text-transform:uppercase; }
+  .cmd-toggle[aria-expanded="true"] { border-color:var(--accent); color:var(--accent); }
+  .cmd-list { position:absolute; left:0; right:0; bottom:calc(100% - 2px); max-height:52vh; overflow:auto; overscroll-behavior:contain; z-index:5;
+    padding:6px 0; text-align:left; border:1px solid rgb(255 255 255 / .12); border-top-color:rgb(255 255 255 / .24);
+    background:linear-gradient(115deg, transparent 0 14%, rgb(255 255 255 / .05) 17%, transparent 30%), rgb(8 9 11 / .94);
+    -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px); box-shadow:0 -12px 30px rgb(0 0 0 / .6); }
+  .cmd-group { padding:10px 14px 4px; color:var(--accent); font:700 11px/1.2 var(--mono); letter-spacing:.2em; text-transform:uppercase; }
+  .cmd-group::before { content:'// '; opacity:.7; }
+  .cmd { display:block; width:100%; min-height:42px; padding:0 14px; border:0; background:transparent; color:var(--ink); font-size:15px; text-align:left; }
+  .cmd:active { background:rgb(255 122 47 / .18); }
+
+  /* Chat view */
+  #v-chat { overflow:auto; padding:12px 14px 16px; }
+  /* Kaggle Spy (2026-11-30) */
+  #v-spy { overflow:auto; padding:12px 14px 16px; }
+  #v-spy.on { display:flex; flex-direction:column; gap:10px; }
+  .ks-line { display:flex; align-items:center; gap:8px; font-size:15px; }
+  .ks-led { width:9px; height:9px; border-radius:50%; background:var(--dim, #777); flex:0 0 auto; }
+  .ks-led[data-state="starting"] { background:#ffd166; }
+  .ks-led[data-state="ready"] { background:#20beff; box-shadow:0 0 8px #20beff; }
+  .ks-bar { height:4px; background:var(--line); overflow:hidden; margin-top:8px; } .ks-bar i { display:block; height:100%; background:#20beff; }
+  .ks-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+  .ks-row label { display:flex; gap:5px; align-items:center; font-size:14px; }
+  .ks-row .tac-btn { flex:1; min-width:110px; }
+  .ks-note { opacity:.7; font-size:12px; line-height:1.4; margin:8px 0 0; }
+  .ks-field { width:100%; margin-top:8px; min-height:44px; padding:8px 10px; background:transparent; color:inherit; border:1px solid var(--line); font:inherit; }
+  #ks-log { display:flex; flex-direction:column; gap:0; }
+  #ks-voice { font-size:13px; opacity:.85; min-height:18px; }
+  .msg { max-width:88%; margin:0 0 10px; padding:9px 12px; border:1px solid var(--line); background:var(--surface); white-space:pre-wrap; overflow-wrap:anywhere; }
+  .msg.me { margin-left:auto; border-color:rgb(255 122 47 / .4); background:rgb(255 122 47 / .08); }
+  .msg small { display:block; margin-top:4px; color:var(--dim); font:500 11px/1.2 var(--mono); }
+  .msg.act { border-left:2px solid var(--accent); }
+  .empty { color:var(--dim); padding:24px 4px; text-align:center; }
+
+  /* Bottom: type box + tabs */
+  form.compose { display:flex; gap:8px; padding:10px 12px; border-top:1px solid var(--line); background:#000; flex:none; }
+  form.compose input { flex:1; min-width:0; min-height:46px; padding:0 12px; border:1px solid var(--line); background:var(--surface); outline:none; }
+  form.compose input:focus-visible { border-color:var(--accent); box-shadow:0 0 14px rgb(255 122 47 / .18); }
+  .mic, .send { flex:none; width:46px; min-height:46px; border:1px solid rgb(255 122 47 / .45); background:transparent; display:grid; place-items:center; }
+  .send { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
+  .mic:active, .send:active { filter:brightness(1.25); }
+  .mic svg, .send svg { width:20px; height:20px; }
+  nav { display:flex; border-top:1px solid var(--line); flex:none; background:#000; }
+  nav button { flex:1; min-height:50px; border:0; background:transparent; color:var(--dim); font:600 12px/1 var(--mono); position:relative; }
+  nav button[aria-current="page"] { color:var(--ink); }
+  nav button[aria-current="page"]::before { content:''; position:absolute; left:25%; right:25%; top:0; height:2px; background:var(--accent); box-shadow:0 0 8px var(--accent); }
+  /* Tools view (2026-11-22): your AI apps and the Obsidian phone vault */
+  #v-tools { overflow:auto; padding:14px 14px 20px; }
+  .tac-card { border:1px solid var(--line); padding:12px; margin:0 0 14px; }
+  .tac-card p { margin:6px 0 10px; color:var(--soft); font-size:13.5px; }
+  .ai-row { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+  .ai-row button, .tac-btn { min-height:48px; border:1px solid rgb(255 122 47 / .45); background:transparent; font:700 13px/1 var(--mono); letter-spacing:.1em; text-transform:uppercase; }
+  .ai-row button:active, .tac-btn:active { background:rgb(255 122 47 / .18); }
+  .tac-btn.primary { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
+  .tac-row { display:flex; gap:8px; }
+  .tac-row > * { flex:1; }
+  #vault-state { margin-top:10px; color:var(--dim); font:500 12px/1.4 var(--mono); }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+</style>
+<!--BRAIN-->
+<!--TACTICAL-->
+</head>
+<body>
+<div class="bar">
+  <span class="tag" id="tag"><small>01 /</small><span id="tag-name">Sherlock</span></span>
+  <!-- (2026-11-22 v2) icons instead of words: phone mode (in use) and the laptop. Green dot = the laptop is on. -->
+  <div class="modes" role="group" aria-label="Where Sherlock works">
+    <button class="mode on" id="m-phone" type="button" aria-label="Phone mode, in use" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 18.5h3"/></svg></button>
+    <button class="mode" id="laptop" type="button" aria-label="Switch to the laptop" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4.5" width="16" height="11" rx="1.5"/><path d="M2 19.5h20"/></svg><i class="dot" id="lap-dot"></i></button>
+    <button class="mode" id="m-spy" type="button" aria-label="Kaggle Spy (uncensored AI on Kaggle, through the laptop)" title="Kaggle Spy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11h16M7 11l1.5-5h7L17 11"/><circle cx="8" cy="15.5" r="2.6"/><circle cx="16" cy="15.5" r="2.6"/><path d="M10.6 15.3h2.8"/></svg></button>
+  </div>
+</div>
+<main>
+  <section class="view on" id="v-sherlock" data-state="idle" aria-label="Sherlock">
+    <div id="brain" aria-hidden="true"></div>
+    <button id="circle-hit" type="button" aria-label="Tap to talk to Sherlock"></button>
+    <div class="say">
+      <div id="state">Tap the circle to talk</div>
+      <div id="heard"></div>
+      <div id="said" aria-live="polite"></div>
+      <!-- (2026-11-22 v3) One dropdown with every command, instead of a row of suggestion buttons.
+           A command with "…" goes into the box so you can finish it; the others run at once. -->
+      <div class="cmds" id="cmds">
+        <div class="cmd-list" id="cmd-list" hidden></div>
+        <button class="cmd-toggle" id="cmd-toggle" type="button" aria-expanded="false" aria-controls="cmd-list">All commands <span aria-hidden="true">▾</span></button>
+      </div>
+    </div>
+  </section>
+  <section class="view" id="v-tools" aria-label="Tools">
+    <div class="tac-card">
+      <div class="tac-label">What Sherlock learned</div>
+      <p>Sherlock gets smarter as you use him: tasks that worked become skills, mistakes become lessons, and what you tell him about yourself becomes facts. Say "remember that …" to teach him. It stays on this phone.</p>
+      <div id="learn-state" style="color:var(--soft);font:500 12px/1.5 var(--mono);white-space:pre-wrap"></div>
+      <div class="tac-row" style="margin-top:10px"><button class="tac-btn primary" type="button" id="widget-add">Add widget to home screen</button></div>
+      <div class="tac-row" style="margin-top:8px"><button class="tac-btn" type="button" id="learn-forget">Forget all learning</button></div>
+    </div>
+    <div class="tac-card">
+      <div class="tac-label">Sherlock voice</div>
+      <p>Sherlock uses the deepest male voice on this phone. Try the others, or make it deeper. Each tap says a sample.</p>
+      <div id="voice-state" style="color:var(--soft);font:500 12px/1.5 var(--mono)"></div>
+      <div class="tac-row" style="margin-top:10px"><button class="tac-btn" type="button" id="voice-next">Next voice</button></div>
+      <div class="tac-row" style="margin-top:8px"><button class="tac-btn" type="button" id="voice-deeper">Deeper</button><button class="tac-btn" type="button" id="voice-lighter">Lighter</button></div>
+    </div>
+    <div class="tac-card">
+      <div class="tac-label">Sherlock hands</div>
+      <p>Lets Sherlock tap, type and scroll inside other apps, so he can do any task you say. A small card shows each step, with a Stop button. He asks Yes or No before Send, Pay or Delete, and never works in banking apps.</p>
+      <div class="tac-row"><button class="tac-btn" type="button" id="hands-btn">Turn on</button></div>
+      <div id="hands-state" aria-live="polite" style="margin-top:10px;color:var(--dim);font:500 12px/1.4 var(--mono)"></div>
+    </div>
+    <div class="tac-card">
+      <div class="tac-label">On-phone AI</div>
+      <p>A small AI that runs on this phone, offline and private. Private words go only to it. Setup is in the Sherlock notes (Phone / On-phone AI setup).</p>
+      <div id="phoneai-state" aria-live="polite" style="color:var(--soft);font:500 12px/1.5 var(--mono)">On-phone AI: checking...</div>
+      <div id="offgrid-state" style="color:var(--soft);font:500 12px/1.5 var(--mono);margin-top:4px"></div>
+    </div>
+    <div class="tac-card">
+      <div class="tac-label">Your AI apps</div>
+      <p>Type a question below, then pick an app. It opens with your question ready. You press Send. Or say "ask Claude ...".</p>
+      <div class="ai-row"><button type="button" data-ai="claude">Claude</button><button type="button" data-ai="chatgpt">ChatGPT</button><button type="button" data-ai="gemini">Gemini</button></div>
+    </div>
+    <div class="tac-card">
+      <div class="tac-label">Obsidian phone vault</div>
+      <p>A separate vault in the Obsidian app on this phone. When the phone finds the laptop on home Wi-Fi, your phone notes go to the laptop's second brain (folder Phone), and the laptop's main notes come here (folder From laptop).</p>
+      <div class="tac-row"><button class="tac-btn" type="button" id="vault-pick">Pick vault folder</button><button class="tac-btn primary" type="button" id="vault-sync">Sync now</button></div>
+      <div class="tac-row" style="margin-top:8px"><button class="tac-btn" type="button" id="vault-note">New note from text below</button></div>
+      <div id="vault-state" aria-live="polite"></div>
+    </div>
+  </section>
+  <section class="view" id="v-spy" aria-label="Kaggle Spy">
+    <div class="tac-card" id="ks-setup" hidden>
+      <div class="tac-label">Connect Kaggle to this phone (once)</div>
+      <p class="ks-note">On kaggle.com: Settings &gt; API &gt; Create New Token. Make one only for this phone, so you can delete it any time. The token is locked inside this phone.</p>
+      <input class="ks-field" id="ks-user" autocomplete="off" autocapitalize="none" placeholder="Kaggle user name">
+      <input class="ks-field" id="ks-token" type="password" autocomplete="off" autocapitalize="none" placeholder="Kaggle API token">
+      <div class="ks-row"><button class="tac-btn primary" type="button" id="ks-save">Save</button></div>
+    </div>
+    <div class="tac-card" id="ks-card">
+      <div class="ks-line"><span class="ks-led" id="ks-led" aria-hidden="true"></span><b id="ks-text">Kaggle Spy is off</b></div>
+      <div class="ks-bar" id="ks-bar" hidden><i id="ks-bar-i"></i></div>
+      <div class="ks-row" id="ks-modes"><label><input type="radio" name="ks-mode" value="best" checked>Best</label><label><input type="radio" name="ks-mode" value="fast">Fast</label></div>
+      <div class="ks-row"><button class="tac-btn primary" type="button" id="ks-go">Connect</button><button class="tac-btn" type="button" id="ks-stop" hidden>Stop</button><button class="tac-btn" type="button" id="ks-hands" aria-pressed="true">Hands-free: on</button></div>
+      <p class="ks-note" id="ks-week"></p>
+      <p class="ks-note">Uncensored AI on Kaggle's free GPUs, straight from this phone (the laptop can be off). Ready in about 5-10 min; off after 7 quiet min. Words go to Kaggle (Google); health, money and password words are blocked. Nothing is saved.</p>
+    </div>
+    <div id="ks-voice" aria-live="polite"></div>
+    <div id="ks-log"></div>
+  </section>
+  <section class="view" id="v-chat" aria-label="Chat"><div class="empty" id="chat-empty">Your talk with Sherlock on the phone shows here.</div></section>
+</main>
+<form class="compose" id="compose">
+  <button class="mic" id="mic" type="button" aria-label="Speak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/></svg></button>
+  <input id="in" autocomplete="off" enterkeyhint="send" placeholder="Ask, or tell me what to do" aria-label="Message Sherlock">
+  <button class="send" type="submit" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
+</form>
+<nav>
+  <button type="button" data-view="sherlock" aria-current="page">Sherlock</button>
+  <button type="button" data-view="chat">Chat</button>
+  <button type="button" data-view="tools">Tools</button>
+</nav>
+<script>
+const $ = (s) => document.querySelector(s);
+const N = window.SherlockNative || null;   // the Android app; null in a normal browser (test mode)
+const LANG = 'en-IN';
+$('#brain').innerHTML = sherlockBrainSvg();
+
+// ---------- views + the orange tag ----------
+const VIEWS = { sherlock: ['01', 'Sherlock'], chat: ['02', 'Chat'], tools: ['03', 'Tools'], spy: ['04', 'Kaggle Spy'] };
+let curView = 'sherlock';
+function show(name) {
+  curView = name;
+  $('#m-spy')?.setAttribute('aria-pressed', String(name === 'spy'));
+  if (name === 'spy') try { spyDraw(JSON.parse(N && N.spyStatus ? N.spyStatus() : '{}')); } catch {}
+  document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.id === 'v-' + name));
+  document.querySelectorAll('nav button').forEach((b) => b.dataset.view === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  $('#tag small').textContent = VIEWS[name][0] + ' /'; $('#tag-name').textContent = VIEWS[name][1];
+  if (name === 'chat') $('#v-chat').scrollTop = 1e9;
+  if (name === 'tools') try { learnShow(); widgetShow(); voiceShow(); handsShow(); } catch {}   // always fresh numbers
+}
+document.querySelectorAll('nav button').forEach((b) => b.addEventListener('click', () => show(b.dataset.view)));
+
+// ---------- where we are: phone mode, laptop link ----------
+const info = () => { try { return JSON.parse(N ? N.info() : '{}'); } catch { return {}; } };
+// (2026-11-22 v2) The app always opens in phone mode. The laptop icon has a dot: green = the laptop is on.
+let lapAsked = false;
+function where() {
+  const i = info();
+  $('#lap-dot').className = 'dot' + (i.why === 'checking' ? ' checking' : i.laptopUp ? ' up' : '');
+  const t = !i.hasLaptop ? 'Link the laptop' : i.why === 'checking' ? 'Looking for the laptop…' : i.laptopUp ? 'The laptop is on. Tap to switch to it.' : 'The laptop is off. Tap to look again.';
+  $('#laptop').setAttribute('aria-label', t); $('#laptop').title = t;
+  if (lapAsked && i.why === 'laptop-off') { lapAsked = false; $('#heard').textContent = 'The laptop is off, so I stay in phone mode.'; }
+  else if (lapAsked && i.why === 'checking') $('#heard').textContent = 'Looking for the laptop…';
+  handsShow();
+  if (typeof learnShow === 'function' && $('#learn-state')) try { learnShow(); widgetShow(); voiceShow(); } catch {}
+}
+window.__sherlockWhere = where;   // the app calls this when it knows if the laptop is on
+$('#laptop').addEventListener('click', () => { if (!N) return; lapAsked = true; info().hasLaptop ? N.tryLaptop() : N.changeLaptop(); });
+// (2026-11-30) Kaggle Spy runs through the laptop: this opens the laptop page straight on its Spy screen.
+// (2026-11-30 v2) Kaggle Spy works straight from the phone now (laptop on or off): open its screen.
+$('#m-spy').addEventListener('click', () => show(curView === 'spy' ? 'sherlock' : 'spy'));
+$('#m-phone').addEventListener('click', () => show('sherlock'));
+
+// ---------- Kaggle Spy (2026-11-30): the app talks to Kaggle itself (KaggleSpy.java) ----------
+let spyLast = { on: false, ready: false }; const spyChat = []; let spyBusy = false;
+let spyHands = (() => { try { return localStorage.getItem('ks-hands') !== '0'; } catch { return true; } })();
+function spyDraw(st) {
+  spyLast = st || {};
+  $('#ks-setup').hidden = !!st.hasToken; $('#ks-card').hidden = !st.hasToken;
+  if (!$('#ks-user').value && st.user) $('#ks-user').value = st.user;
+  const stage = !st.on ? 'off' : st.ready ? 'ready' : 'starting';
+  $('#ks-led').dataset.state = stage;
+  $('#ks-text').textContent = !st.on ? (st.stage === 'error' ? st.text : st.stage === 'ended' ? `Off · ${st.text}` : 'Kaggle Spy is off') : st.ready ? `Ready · ${st.model}` : (st.text || 'Starting');
+  const pct = st.on && !st.ready && typeof st.pct === 'number' ? st.pct : null;
+  $('#ks-bar').hidden = pct === null; if (pct !== null) $('#ks-bar-i').style.width = Math.max(2, pct) + '%';
+  $('#ks-go').hidden = !!st.on; $('#ks-stop').hidden = !st.on;
+  document.querySelectorAll('input[name="ks-mode"]').forEach((r) => { r.disabled = !!st.on; if (st.on) r.checked = r.value === st.mode; });
+  $('#ks-week').textContent = st.hasToken ? `This week: ${st.weekHours} of ${st.weekCap} GPU hours for Kaggle Spy${st.on ? ` · on for ${st.minutes} min` : ''}` : '';
+  $('#ks-hands').textContent = `Hands-free: ${spyHands ? 'on' : 'off'}`; $('#ks-hands').setAttribute('aria-pressed', String(spyHands));
+}
+window.__spyStatus = (st) => { const was = spyLast.ready; spyDraw(st); if (curView === 'spy' && st.ready && !was) { speak('Kaggle Spy is ready.'); } };
+function spyMsg(who, text) {
+  const d = document.createElement('div'); d.className = 'msg' + (who === 'me' ? ' me' : ''); d.textContent = text;
+  $('#ks-log').append(d); $('#v-spy').scrollTop = 1e9; return d;
+}
+const spyWait = new Map(); let spyId = 0;
+window.__spyReply = (id, ok, text) => { const r = spyWait.get(id); if (r) { spyWait.delete(id); r({ ok, text }); } };
+async function spySend(q) {
+  q = String(q || '').trim(); if (!q) return;
+  if (!N || !N.spyAsk) { spyMsg('spy', 'Update the Sherlock app for Kaggle Spy.'); return; }
+  if (!spyLast.ready) { const t = spyLast.on ? 'Kaggle Spy is still starting.' : 'Press Connect first.'; spyMsg('spy', t); speak(t); return; }
+  if (PRIVATE.test(q)) { const t = 'That has health, money or password words, so it stays on this phone. Ask Sherlock in phone mode instead.'; spyMsg('spy', t); speak(t); return; }
+  if (spyBusy) return;
+  spyBusy = true; spyMsg('me', q); const wait = spyMsg('spy', '…'); setState('thinking');
+  spyChat.push({ role: 'user', content: q });
+  const r = await new Promise((res) => { const id = 'k' + (++spyId); spyWait.set(id, res); N.spyAsk(id, JSON.stringify(spyChat.slice(-16))); });
+  spyBusy = false; setState('idle');
+  wait.textContent = r.text;
+  if (r.ok) spyChat.push({ role: 'assistant', content: r.text }); else spyChat.pop();
+  speak(r.text);
+}
+$('#ks-save').addEventListener('click', () => {
+  if (!N || !N.spySetToken) return;
+  const res = N.spySetToken($('#ks-user').value, $('#ks-token').value); $('#ks-token').value = '';
+  if (res !== 'ok') { $('#ks-text').textContent = res; alert(res); }
+  spyDraw(JSON.parse(N.spyStatus()));
+});
+$('#ks-go').addEventListener('click', () => {
+  if (!N || !N.spyStart) return;
+  const res = N.spyStart(document.querySelector('input[name="ks-mode"]:checked')?.value || 'best');
+  if (res !== 'ok') $('#ks-text').textContent = res;
+  spyDraw(JSON.parse(N.spyStatus()));
+});
+$('#ks-stop').addEventListener('click', () => { if (N && N.spyStop) { N.spyStop(); try { N.stopSpeaking(); N.stopListening(); } catch {} spyDraw(JSON.parse(N.spyStatus())); } });
+$('#ks-hands').addEventListener('click', () => { spyHands = !spyHands; try { localStorage.setItem('ks-hands', spyHands ? '1' : '0'); } catch {} spyDraw(spyLast); });
+
+// ---------- memory of this talk (kept in the app, not in the cloud) ----------
+const store = { get(k, d) { try { const v = N ? N.load(k) : localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { const s = JSON.stringify(v); N ? N.save(k, s) : localStorage.setItem(k, s); } catch {} } };
+let history = store.get('phone-chat', []);
+function addMsg(who, text, extra = '', act = false) {
+  history.push({ who, text, extra, act, t: Date.now() }); history = history.slice(-60); store.set('phone-chat', history); drawMsg(history[history.length - 1]);
+}
+function drawMsg(m) {
+  $('#chat-empty')?.remove();
+  const d = document.createElement('div'); d.className = 'msg' + (m.who === 'me' ? ' me' : '') + (m.act ? ' act' : '');
+  d.textContent = m.text; if (m.extra) { const s = document.createElement('small'); s.textContent = m.extra; d.append(s); }
+  $('#v-chat').append(d); $('#v-chat').scrollTop = 1e9;
+}
+history.forEach(drawMsg);
+
+// ---------- state of the circle ----------
+const box = $('#v-sherlock');
+const LABEL = { idle: 'Tap the circle to talk', listening: 'Listening… tap when done', thinking: 'Thinking…', speaking: 'Speaking… tap to stop' };
+function setState(s) { box.dataset.state = s; $('#state').textContent = LABEL[s]; if ($('#ks-voice')) $('#ks-voice').textContent = curView === 'spy' && s !== 'idle' ? LABEL[s] : ''; if (s !== 'listening') box.style.setProperty('--lvl', 0); }
+window.__sherlockLevel = (v) => box.style.setProperty('--lvl', Math.max(0, Math.min(1, (Number(v) + 2) / 12)).toFixed(3));
+
+// ---------- ears and voice (the app's own speech tools) ----------
+let heard = '';
+window.__sherlockHear = (type, said, fin, err) => {
+  if (type === 'result') { heard = said; $('#heard').textContent = said; if (fin) { const q = heard; heard = ''; setState('idle'); handle(q); } }
+  else if (type === 'error') { $('#heard').textContent = err === 'not-allowed' ? 'Microphone not allowed. Allow it in the phone settings.' : err === 'network' ? 'No internet for speech. Type instead.' : ''; }
+  else if (type === 'end' && box.dataset.state === 'listening') { setState('idle'); if (heard) { const q = heard; heard = ''; handle(q); } }
+};
+let speakId = 0;
+window.__sherlockSpoke = (id) => { if (id === 'p' + speakId && box.dataset.state === 'speaking') { setState('idle'); if (curView === 'spy' && spyHands && spyLast.ready) setTimeout(() => { if (curView === 'spy' && box.dataset.state === 'idle') listen(); }, 300); } };
+function speak(text) {
+  const words = String(text).replace(/```[\s\S]*?```/g, ' ').replace(/https?:\/\/\S+/g, 'the link').replace(/[*_#>`~|]/g, '').replace(/\s+/g, ' ').trim().slice(0, 600);
+  if (!N || !words) return;
+  speakId += 1; setState('speaking'); N.speak('p' + speakId, words, LANG);
+}
+function listen() {
+  if (!N) { $('#in').focus(); return; }
+  const st = box.dataset.state;
+  if (st === 'speaking') { N.stopSpeaking(); setState('idle'); }
+  if (st === 'listening') { N.stopListening(); return; }
+  heard = ''; $('#heard').textContent = ''; if (curView !== 'spy') show('sherlock'); setState('listening'); N.listen(LANG);
+}
+$('#circle-hit').addEventListener('click', listen);
+$('#mic').addEventListener('click', listen);
+// (2026-11-22 v2) Long press on the app icon -> "Talk to Sherlock": the app calls this and Sherlock listens at once.
+window.__sherlockListenNow = () => { show('sherlock'); if (box.dataset.state !== 'listening') listen(); };
+// A step-by-step task (PhoneAgent) ended. The app already said it out loud.
+window.__sherlockAgent = (said, goal) => { addMsg('sherlock', said, 'task: ' + goal, true); $('#said').textContent = said; };
+
+// ---------- privacy: health and money words never go to anonymous free AIs ----------
+const PRIVATE = /\b(password|passcode|pin code|otp|cvv|bank account|account number|ifsc|aadhaar|pan card|credit card|debit card|diagnos\w*|symptom\w*|blood (test|report|pressure|sugar)|prescription|medicine|medication|dosage|my (health|illness|disease|doctor said))\b/i;
+
+// ---------- quick phone commands that work even with no internet ----------
+function quick(q) {
+  const s = q.trim().replace(/[.!?]+$/, ''); let m;
+  // (2026-11-22 v2) "stop" ends a running task; otherwise it stops the music.
+  if (/^(stop|cancel)(\s+(the|this)\s+task|\s+it|\s+that)?$/i.test(s) && (info().busy || /task|it|that/i.test(s))) return { do: 'stop_task' };
+  // (2026-11-28) review fix 8: "start a timer ..." and "start an alarm ..." are not app names.
+  if ((m = s.match(/^(?:please\s+)?(?:open|launch|start)\s+(?:the\s+)?(.+?)(?:\s+app)?$/i)) && !/https?:|\bwebsite\b|\.com\b|\b(and|then|timer|alarm)\b/i.test(m[1])) return { do: 'open_app', name: m[1] };
+  if ((m = s.match(/^(?:call|dial|ring|phone)\s+(.+?)(?:\s+(?:now|please))?$/i)) && !/\b(and|then|me)\b/i.test(m[1]))
+    return /^[+\d][\d\s-]{4,}$/.test(m[1]) ? { do: 'call', number: m[1].replace(/[\s-]/g, '') } : { do: 'call', name: m[1] };
+  if ((m = s.match(/^(pause|play|resume|stop|next|previous|skip)(?:\s+(?:the\s+)?(?:song|music|track|video))?$/i))) return { do: 'media', key: m[1].toLowerCase() === 'skip' ? 'next' : m[1].toLowerCase() };
+  if (/^(?:go\s+)?(?:to\s+)?(?:the\s+)?home(?:\s+screen)?$/i.test(s)) return { do: 'screen', key: 'home' };
+  if (/^lock\s+(?:the\s+|my\s+)?(?:phone|screen)$/i.test(s)) return { do: 'screen', key: 'lock' };
+  if (/^(?:take\s+(?:a\s+)?)?screenshot$/i.test(s)) return { do: 'screen', key: 'screenshot' };
+  if ((m = s.match(/\b(?:put|set|turn|make|switch)\b.*\b(silent|vibrat\w*|ring(?:er)?|normal)\b/i))) return { do: 'ringer', mode: m[1].toLowerCase().startsWith('vib') ? 'vibrate' : m[1].toLowerCase() === 'silent' ? 'silent' : 'normal' };
+  // (2026-11-28) review fix 8: "alarm in 10 minutes" is a timer of 10 minutes, not 10:00.
+  if ((m = s.match(/\b(?:alarm|wake me|timer|remind me)\s+in\s+(\d+)\s*(second|sec|minute|min|hour|hr)s?\b/i))) { const u = m[2][0].toLowerCase(); return { do: 'timer', seconds: +m[1] * (u === 'h' ? 3600 : u === 'm' ? 60 : 1) }; }
+  if ((m = s.match(/(?:alarm|wake me)[^\d]*(\d{1,2})(?::|\.)?(\d{2})?\s*(am|pm|a\.m\.|p\.m\.)?/i))) {
+    let h = +m[1]; const min = +(m[2] || 0); const ap = (m[3] || '').replace(/\./g, '').toLowerCase();
+    if (ap === 'pm' && h < 12) h += 12; if (ap === 'am' && h === 12) h = 0;
+    if (h < 24 && min < 60) return { do: 'alarm', hour: h, minute: min };
+  }
+  if ((m = s.match(/timer\s+(?:for\s+)?(\d+)\s*(second|sec|minute|min|hour|hr)s?/i))) { const u = m[2][0].toLowerCase(); return { do: 'timer', seconds: +m[1] * (u === 'h' ? 3600 : u === 'm' ? 60 : 1) }; }
+  if (/\b(flash ?light|torch)\b/i.test(s)) return { do: 'flashlight', on: !/\boff\b/i.test(s) };
+  if (/\bbattery\b/i.test(s)) return { do: 'battery' };
+  // (2026-11-22) "ask Claude / ChatGPT / Gemini <question>" opens that app with the question ready.
+  if ((m = s.match(/^(?:ask|open)\s+(claude|chat ?gpt|gpt|gemini)\b[\s,:]*(?:about\s+|to\s+|that\s+)?(.*)$/i))) return { do: 'ask_ai', app: m[1].replace(/\s/g, ''), q: m[2] || '' };
+  // "note ..." / "save a note ..." goes into the Obsidian phone vault.
+  if ((m = s.match(/^(?:note|save (?:a |this )?note|write (?:a |this )?note|remember)\s*[:,-]?\s*(.+)$/i))) return { do: 'obsidian', title: '', text: m[1] };
+  return null;
+}
+
+// ---------- the brain: free cloud AIs, called by the app ----------
+const asks = new Map(); let askId = 0;
+window.__sherlockAnswer = (id, ok, text, who) => { const r = asks.get(id); if (r) { asks.delete(id); r({ ok, text, who }); } };
+function ask(messages) {
+  return new Promise((res) => {
+    if (!N) return res({ ok: false, text: 'Test mode: no app.', who: '' });
+    const id = 'a' + (++askId); asks.set(id, res); N.ask(id, JSON.stringify(messages));
+  });
+}
+function systemPrompt() {
+  const now = new Date(); const i = info();
+  return `You are Sherlock, the user's assistant, running on their Android phone (phone mode).
+The user often listens to your reply as audio: answer in English (unless they write in another language) in 1 to 4 short, plain sentences. No markdown, no lists unless asked.
+Now: ${now.toLocaleString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}.${i.battery ? ` Phone battery: ${i.battery}%.` : ''}
+If the user asks you to DO something on the phone, reply with ONLY one JSON object and nothing else, for example:
+{"do":"open_app","name":"WhatsApp","say":"Opening WhatsApp."}
+Actions and their fields:
+open_app{name} · open_url{url} · web_search{q} · youtube{q} · play_music{q} · call{name or number} (starts the call) · sms{to,text} · whatsapp{to,text} (to = a contact name or a number, may be empty; opens the chat with the text ready) · email{to,subject,body}
+ · media{key} (play, pause, next, previous) · ringer{mode} (silent, vibrate, normal) · dnd{on} · brightness{level} (0-100) · panel{name} (wifi, internet, bluetooth, volume, nfc) · screen{key} (home, back, recents, notifications, quick_settings, lock, screenshot) · video{} · contact{name}
+ · phone_task{goal}: for ANYTHING else on the phone that needs taps inside apps (for example "send hi to Ali on WhatsApp", "turn on Bluetooth", "like the last post on Instagram"). Write the whole goal in plain words; Sherlock then does it step by step on the screen.
+ · alarm{hour,minute,label} (24-hour) · timer{seconds,label} · calendar{title,start,minutes} (start = "YYYY-MM-DDTHH:MM" local time) · navigate{place} · map{place} · flashlight{on} · volume{level} (0-100) · settings{page} (wifi, bluetooth, display, sound, battery, location, apps, main) · share{text} · copy{text} · camera{} · battery{} · ask_ai{app,q} (app = claude, chatgpt or gemini: opens his own AI app with the question) · obsidian{title,text} (saves a note in his Obsidian phone vault)
+Use a ready action when one fits the WHOLE request; otherwise use phone_task. If the request has more than one part ("open X and do Y"), use phone_task. Never say you cannot do something on the phone: use phone_task.
+"say" is the short sentence you speak. For a message or email, write the full text they want in "text" or "body".
+If the user only asks a question or chats, answer normally (no JSON).
+If the user tells you something lasting about themselves (a name, who someone is, a preference, a correction of you), add one last line: REMEMBER: <one short fact in plain words>.${learnedText()}`;
+}
+// (2026-11-22 v2) Self-learning: what Sherlock learned (kept in the app on the phone, see Learning.java) goes into every question.
+function learned() { try { return JSON.parse(N && N.learned ? N.learned() : '{}'); } catch { return {}; } }
+function learnedText() {
+  const l = learned(); let t = '';
+  if (l.facts && l.facts.length) t += '\nWhat you learned about the user (use it):\n- ' + l.facts.slice(-30).join('\n- ');
+  if (l.mistakes && l.mistakes.length) t += '\nMistakes you made before (do not repeat them):\n- ' + l.mistakes.slice(-6).join('\n- ');
+  // (2026-11-22 v3) Daily advice from laptop Sherlock, which studies phone Sherlock with a big AI model.
+  if (l.coachTips && l.coachTips.length) t += '\nAdvice from laptop Sherlock (follow it):\n- ' + l.coachTips.join('\n- ');
+  return t;
+}
+// Takes the REMEMBER: lines out of an answer and keeps them.
+// Only facts he really said are kept: the free AIs sometimes make one up (on the first test it "learned" a
+// misspelled name he never said). A fact counts only when most of its main words are in his own words.
+const FACT_SKIP = new Set(['user', 'users', 'his', 'he', 'is', 'are', 'the', 'a', 'an', 'of', 'and', 'that', 'to', 'my', 'me', 'i', 'am', 'was', 'has', 'have', 'likes', 'like']);
+function grounded(fact, said) {
+  const w = (s) => String(s).toLowerCase().replace(/'s\b/g, '').split(/[^a-z0-9]+/).filter((x) => x.length > 1 && !FACT_SKIP.has(x));
+  const f = w(fact), s = new Set(w(said)); if (!f.length) return false;
+  return f.filter((x) => s.has(x) || [...s].some((y) => y.length > 3 && (y.startsWith(x.slice(0, 4)) || x.startsWith(y.slice(0, 4))))).length >= Math.ceil(f.length * 0.6);
+}
+const SELF_FACT = /^(remember\b|my\s+\w+|i\s+(am|'m|like|love|hate|live|work|study|prefer)\b|i'm\b|call me\b)/i;
+function keepFacts(text, said = '') {
+  let kept = false;
+  // Anywhere in the answer: the free AIs often put it at the end of the sentence, not on its own line.
+  const out = String(text).replace(/\s*\bREMEMBER:\s*([^\n]+)/gi, (_, f) => {
+    if (N && N.learnFact && grounded(f, said)) { N.learnFact(f.trim()); kept = true; }
+    return '';
+  }).trim();
+  // He clearly told a fact about himself but the AI forgot the REMEMBER line: keep his own words.
+  if (!kept && SELF_FACT.test(said) && !/\?\s*$/.test(said) && said.length < 160 && N && N.learnFact) N.learnFact('The user said: ' + said.replace(/^remember\s+(that\s+)?/i, ''));
+  return out;
+}
+// "No, I meant …" / "that's wrong": keep a lesson about the last answer.
+// (2026-11-28) review fix 9: "No ..." is a correction only when it is not a polite phrase and has 4+ words.
+const CORRECTION = /^(nope|wrong|that'?s (wrong|not (it|right|what i (meant|said)))|not that|i (meant|said)\b)/i;
+const NO_START = /^no[,\s]/i;
+const POLITE_NO = /^no[,\s]+(problem|thanks|thank you|worries|need|it'?s fine|ok)/i;
+function isCorrection(q) { if (NO_START.test(q)) return !POLITE_NO.test(q) && q.split(/\s+/).length >= 4; return CORRECTION.test(q); }
+function findAction(text) {
+  const m = String(text).match(/\{[\s\S]*"do"\s*:[\s\S]*\}/); if (!m) return null;
+  try { const o = JSON.parse(m[0]); return o && typeof o.do === 'string' ? o : null; } catch { return null; }
+}
+function doAction(a, said) {
+  // (2026-11-22 v2) With Sherlock hands on, a message is sent all the way (Yes/No before Send) instead of
+  // only opening WhatsApp's "Send to" list. His own words are the goal, so "myself" and names stay exact.
+  if ((a.do === 'whatsapp' || a.do === 'sms') && said && info().hands) a = { do: 'phone_task', goal: said, say: 'Working on it.' };
+  // A request with two parts ("open settings AND go to about phone"): a ready action would only do the first part.
+  else if (said && info().hands && /\b(and|then|after that)\b/i.test(said) && ['open_app', 'settings', 'open_url', 'panel', 'camera'].includes(a.do)) a = { do: 'phone_task', goal: said, say: 'Working on it.' };
+  // "remember that …" is saved in Obsidian AND learned, so Sherlock uses it in his answers.
+  if (a.do === 'obsidian' && /^remember\b/i.test(said || '') && N && N.learnFact) N.learnFact(String(a.text || '').replace(/^that\s+/i, ''));
+  let r = 'error: no app';
+  try { r = N ? N.act(JSON.stringify(a)) : 'ok: test mode'; } catch (e) { r = 'error: ' + e.message; }
+  const ok = r.startsWith('ok');
+  const msg = ok ? (r.slice(3).trim() || a.say || 'Done.') : r.replace(/^error:\s*/, '');
+  addMsg('sherlock', msg, ok ? 'did on the phone: ' + a.do : 'could not do: ' + a.do, true);
+  $('#said').textContent = msg; speak(msg);
+}
+let busy = false;
+async function handle(q) {
+  if (curView === 'spy') return spySend(q);
+  q = String(q || '').trim(); if (!q || busy) return;
+  // (2026-11-28) review fix 3: private text never teaches a mistake either.
+  if (isCorrection(q) && !PRIVATE.test(q) && N && N.learnMistake) {
+    const lastMe = [...history].reverse().find((m) => m.who === 'me'), lastJ = [...history].reverse().find((m) => m.who === 'sherlock');
+    if (lastMe) N.learnMistake(lastMe.text, `The user corrected the answer "${(lastJ ? lastJ.text : '').slice(0, 120)}" with: "${q}"`);
+  }
+  document.querySelectorAll('.offgrid-ask').forEach((x) => x.remove());
+  $('#heard').textContent = q; addMsg('me', q);
+  // (2026-11-28) review fix 3: private check runs before quick commands, so nothing private is learned or saved.
+  if (PRIVATE.test(q)) {
+    // (2026-11-28) phone-only commands (alarm for medicine, call the doctor) still work; only notes/learning and the free AIs are blocked.
+    const local = quick(q);
+    if (local && ['alarm', 'timer', 'call', 'battery', 'flashlight', 'media', 'ringer', 'screen', 'stop_task'].includes(local.do) && !(info().hands && local.do === 'call' && /\b(and|then)\b/i.test(q))) { doAction(local, q); return; }
+    // (2026-12-02) The AI that runs ON this phone may answer private words (nothing leaves the phone). If it is off: same message as before, nothing goes to the cloud.
+    if (N && N.askPrivate) {
+      busy = true; setState('thinking'); $('#said').textContent = '';
+      const pr = await new Promise((res) => { const id = 'a' + (++askId); asks.set(id, res); N.askPrivate(id, JSON.stringify([{ role: 'system', content: 'You are Sherlock, a private assistant running on the user\x27s phone. Nothing leaves the phone. Answer in 1 to 4 short, plain sentences, no markdown. For health, ask them to check with a real doctor.' }, { role: 'user', content: q }])); });
+      busy = false; setState('idle');
+      if (pr.ok) { addMsg('sherlock', pr.text, 'answered by the on-phone AI (private, offline)'); $('#said').textContent = pr.text; speak(pr.text); return; }
+    }
+    const msg = 'That sounds private, so it stays off the phone memory and out of the free cloud AIs. Ask me again when the laptop is on: MiMo answers private things there.';
+    addMsg('sherlock', msg, 'kept on the phone'); $('#said').textContent = msg; speak(msg);
+    // (2026-12-02) Off Grid (AI app on this phone): offer to hand the question to it. Nothing goes to the cloud.
+    if (N && N.offGridInstalled && N.offGridInstalled()) {
+      const row = document.createElement('div'); row.className = 'tac-row'; row.style.margin = '10px 0';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'tac-btn primary'; b.textContent = 'Ask Off Grid (on this phone)';
+      b.addEventListener('click', () => { const ok = N.askOffGrid(q); $('#said').textContent = ok ? 'Opening Off Grid with your question.' : 'Could not open Off Grid.'; });
+      row.append(b); document.querySelectorAll('.offgrid-ask').forEach((x) => x.remove()); row.className += ' offgrid-ask'; $('#said').after(row);
+    }
+    return;
+  }
+  const fast = quick(q);
+  if (fast) { doAction(fast, q); return; }
+  busy = true; setState('thinking'); $('#said').textContent = '';
+  // (2026-11-28) review fix 2: private lines are never sent back to the free AIs as history.
+  const past = history.slice(-11, -1).filter((m) => !m.act && !PRIVATE.test(m.text || '')).map((m) => ({ role: m.who === 'me' ? 'user' : 'assistant', content: m.text }));
+  const r = await ask([{ role: 'system', content: systemPrompt() }, ...past, { role: 'user', content: q }]);
+  busy = false; setState('idle');
+  if (!r.ok) { const msg = r.text || 'No free AI answered. Check the internet and try again.'; addMsg('sherlock', msg, 'no answer'); $('#said').textContent = msg; speak(msg); return; }
+  const a = findAction(r.text);
+  if (a && a.remember && N && N.learnFact && grounded(a.remember, q)) N.learnFact(String(a.remember));
+  const text = keepFacts(r.text, a ? '' : q);
+  if (a) { doAction(a, q); return; }
+  addMsg('sherlock', text, r.who ? 'answered by ' + r.who + ' (free cloud)' : '');
+  $('#said').textContent = text; speak(text);
+}
+// (2026-11-28) review fix 12: while Sherlock is still busy, the typed text stays in the box.
+$('#compose').addEventListener('submit', (e) => { e.preventDefault(); if (busy) { $('#said').textContent = "Wait, I'm still answering."; return; } const q = $('#in').value; $('#in').value = ''; handle(q); });
+// ---------- (2026-11-22 v3) the commands dropdown ----------
+const COMMANDS = [
+  ['Talk and learn', ['What can you do on my phone?', 'Remember that …', 'What do you know about me?', 'What did you learn this week?']],
+  ['Calls and messages', ['Call …', 'Send hi to … on WhatsApp', 'Text … saying …', 'Email … about …', 'Show the contact …']],
+  ['Apps', ['Open WhatsApp', 'Open YouTube', 'Open Instagram', 'Open Chrome', 'Open the camera', 'Ask Claude …', 'Ask ChatGPT …', 'Ask Gemini …']],
+  ['Music and video', ['Play … on YouTube Music', 'Search YouTube for …', 'Pause', 'Play', 'Next song', 'Previous song', 'Record a video']],
+  ['Time', ['Set an alarm for 7 am', 'Set an alarm for …', 'Timer for 10 minutes', 'Timer for …', 'Add … to my calendar tomorrow at …']],
+  ['Phone', ['How much battery do I have?', 'Turn on the flashlight', 'Turn off the flashlight', 'Set the volume to 50 percent', 'Set the brightness to 70 percent', 'Put the phone on silent', 'Put the phone on vibrate', 'Turn on do not disturb', 'Take a screenshot', 'Lock the phone', 'Go home']],
+  ['Settings', ['Open Wi-Fi', 'Open Bluetooth', 'Open the internet panel', 'Open settings and go to …', 'Turn on Bluetooth']],
+  ['Places and web', ['Navigate to …', 'Show … on the map', 'Search the web for …', 'Open the website …']],
+  ['Notes', ['Note: …', 'Save a note in Obsidian: …']],
+  ['Anything else', ['Open … and …', 'Stop the task']],
+];
+(() => {
+  const list = $('#cmd-list');
+  COMMANDS.forEach(([group, items]) => {
+    const h = document.createElement('div'); h.className = 'cmd-group'; h.textContent = group; list.append(h);
+    items.forEach((q) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'cmd'; b.dataset.q = q; b.textContent = q; list.append(b); });
+  });
+  const close = () => { list.hidden = true; $('#cmd-toggle').setAttribute('aria-expanded', 'false'); };
+  $('#cmd-toggle').addEventListener('click', () => { list.hidden = !list.hidden; $('#cmd-toggle').setAttribute('aria-expanded', String(!list.hidden)); if (!list.hidden) list.scrollTop = 0; });
+  list.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-q]'); if (!b) return;
+    close();
+    const q = b.dataset.q;
+    // A command with "…": it goes into the box with the cursor where the first "…" was, so he types the missing part.
+    const pos = q.indexOf('…');
+    if (pos >= 0) { const box = $('#in'); box.value = q.slice(0, pos) + q.slice(pos + 1); box.focus(); box.setSelectionRange(pos, pos); }
+    else handle(q);
+  });
+  document.addEventListener('click', (e) => { if (!list.hidden && !e.target.closest('#cmds')) close(); });
+})();
+// ---------- Tools: AI apps and the Obsidian phone vault (2026-11-22) ----------
+document.querySelectorAll('[data-ai]').forEach((b) => b.addEventListener('click', () => {
+  const q = $('#in').value.trim(); $('#in').value = '';
+  if (q) addMsg('me', q);
+  doAction({ do: 'ask_ai', app: b.dataset.ai, q }, q);
+}));
+function vaultShow(text) {
+  let i = {}; try { i = JSON.parse(N && N.vaultInfo ? N.vaultInfo() : '{}'); } catch {}
+  const last = i.last ? ' Last sync ' + new Date(i.last).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '.' : '';
+  $('#vault-state').textContent = text || (i.set ? 'Vault: ' + (i.name || 'picked') + '.' + last + (i.result ? ' ' + i.result : '') : 'No vault picked yet. Make a vault in Obsidian, then pick its folder here.');
+}
+window.__sherlockVault = (msg) => { vaultShow(msg); try { learnShow(); } catch {} };   // a sync may bring new advice from laptop Sherlock
+$('#vault-pick').addEventListener('click', () => { if (N && N.vaultPick) N.vaultPick(); else vaultShow('Only works inside the Sherlock app.'); });
+$('#vault-sync').addEventListener('click', () => {
+  if (!N || !N.vaultSync) return vaultShow('Only works inside the Sherlock app.');
+  if (!info().hasLaptop) return vaultShow('Link the laptop first (top right).');
+  vaultShow('Syncing... the laptop must be on and on the same Wi-Fi.'); N.vaultSync();
+});
+$('#vault-note').addEventListener('click', () => { const t = $('#in').value.trim(); if (!t) return vaultShow('Type the note in the box below first.'); $('#in').value = ''; doAction({ do: 'obsidian', title: '', text: t }, t); });
+vaultShow();
+// (2026-11-22 v2) Sherlock hands: the screen helper that lets him do tasks inside other apps.
+function handsShow() {
+  const i = info();
+  $('#hands-state').textContent = !N ? 'Only works inside the Sherlock app.' : i.hands ? 'On. Say any task, for example "send hi to Ali on WhatsApp".' : 'Off. Tap Turn on, then Sherlock hands, and switch it on.';
+  $('#hands-btn').textContent = i.hands ? 'Settings' : 'Turn on';
+}
+$('#hands-btn').addEventListener('click', () => { if (N && N.openHands) N.openHands(); });
+// (2026-11-22 v2) What Sherlock learned, the widget button, and "forget"
+function learnShow() {
+  const l = learned(); if (!N) { $('#learn-state').textContent = 'Only works inside the Sherlock app.'; return; }
+  const ais = Object.entries(l.ais || {}).map(([k, v]) => [k, v.ok || 0, v.fail || 0]).sort((x, y) => (y[1] / (y[1] + y[2] + 1)) - (x[1] / (x[1] + x[2] + 1)));
+  $('#learn-state').textContent = `${l.skills || 0} skills · ${(l.facts || []).length} facts · ${l.mistakeCount || 0} lessons`
+    + ((l.facts || []).length ? '\nFacts: ' + l.facts.slice(-5).join(' · ') : '')
+    + (ais.length ? '\nBest free AI now: ' + ais[0][0] + ` (${ais[0][1]} good answers)` : '');
+}
+let forgetArmed = false;
+$('#learn-forget').addEventListener('click', () => {
+  if (!N || !N.forgetLearned) return;
+  if (!forgetArmed) { forgetArmed = true; $('#learn-forget').textContent = 'Tap again to forget everything'; setTimeout(() => { forgetArmed = false; $('#learn-forget').textContent = 'Forget all learning'; }, 4000); return; }
+  forgetArmed = false; N.forgetLearned(); $('#learn-forget').textContent = 'Forget all learning'; learnShow();
+});
+// (2026-11-22 v3) The widget button: "Add" when the widget is not on the home screen, "Remove" when it is.
+function widgetShow() { const n = N && N.widgetCount ? N.widgetCount() : 0; $('#widget-add').textContent = n > 0 ? 'Remove widget from home screen' : 'Add widget to home screen'; $('#widget-add').classList.toggle('primary', n === 0); }
+$('#widget-add').addEventListener('click', () => {
+  if (N && N.widgetCount && N.widgetCount() > 0) {
+    N.removeWidget(); $('#learn-state').textContent = 'Removing the widget from the home screen…';
+    setTimeout(() => { learnShow(); widgetShow(); }, 3500); return;
+  }
+  const ok = N && N.addWidget && N.addWidget();
+  $('#learn-state').textContent = ok ? 'Android will ask you where to put the widget. Tap Add.' : 'Long press an empty spot on your home screen, tap Widgets, find Sherlock and drag "Sherlock" to the screen.';
+  setTimeout(widgetShow, 8000);
+});
+// (2026-11-22 v3) Sherlock voice: next male voice, deeper, lighter. Each tap speaks a sample.
+function voiceShow() {
+  let v = {}; try { v = JSON.parse(N && N.voiceInfo ? N.voiceInfo() : '{}'); } catch {}
+  const row = (v.table || []).find((x) => x.name === v.name);
+  $('#voice-state').textContent = !N ? 'Only works inside the Sherlock app.' : v.name ? `Voice: ${v.name.replace(/-local$/, '')}${row ? ` (${row.hz} Hz)` : ''} · depth ${Math.round((2 - (v.pitch || 1)) * 100)}%` : 'Finding the deepest voice on this phone…';
+}
+$('#voice-next').addEventListener('click', () => { if (N && N.voiceNext) { N.voiceNext(); setTimeout(voiceShow, 300); } });
+$('#voice-deeper').addEventListener('click', () => { if (N && N.voiceDeeper) { N.voiceDeeper(0.05); setTimeout(voiceShow, 300); } });
+$('#voice-lighter').addEventListener('click', () => { if (N && N.voiceDeeper) { N.voiceDeeper(-0.05); setTimeout(voiceShow, 300); } });
+// (2026-12-02) On-phone AI status (llama.cpp or Ollama in Termux on this phone).
+window.__phoneAi = (st) => { $('#phoneai-state').textContent = st && st.on ? 'On-phone AI: ' + st.model + ' ready' : 'On-phone AI: off - see Sherlock notes'; };
+function offGridShow() { $('#offgrid-state').textContent = N && N.offGridInstalled && N.offGridInstalled() ? 'Off Grid installed - private questions can go there' : ''; }
+function phoneAiShow() { try { offGridShow(); } catch {} if (N && N.phoneAiCheck) N.phoneAiCheck(); else $('#phoneai-state').textContent = 'On-phone AI: off - see Sherlock notes'; }
+phoneAiShow(); setInterval(() => { if (!document.hidden) phoneAiShow(); }, 60000);
+learnShow(); widgetShow(); voiceShow();
+where();
+
+document.addEventListener('visibilitychange', () => { if (document.hidden && N) { N.stopSpeaking(); setState('idle'); } else { where(); phoneAiShow(); } });
+</script>
+</body>
+</html>

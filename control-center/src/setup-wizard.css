@@ -1,0 +1,55 @@
+/* Setup wizard (Claude Code, 2026-12-05). Uses the app's colour variables from styles.css. */
+.wiz-scrim { position:fixed; inset:0; z-index:950; display:flex; align-items:center; justify-content:center; padding:24px; background:var(--scrim); }
+.wiz { width:min(680px, 100%); max-height:calc(100vh - 48px); display:flex; flex-direction:column; border:1px solid var(--line-strong); border-radius:12px;
+  background:var(--surface); color:var(--ink); box-shadow:0 30px 80px rgb(0 0 0 / .45); overflow:hidden; }
+.wiz-steps { display:flex; gap:4px; margin:0; padding:14px 18px; list-style:none; border-bottom:1px solid var(--line); font-size:12px; color:var(--dim); }
+.wiz-steps li { flex:1; padding-top:8px; border-top:3px solid var(--line); text-align:center; }
+.wiz-steps li.done { border-color:color-mix(in srgb, var(--accent) 55%, var(--line)); color:var(--soft); }
+.wiz-steps li[aria-current] { border-color:var(--accent); color:var(--ink); font-weight:600; }
+.wiz-body { padding:22px 26px; overflow:auto; line-height:1.5; }
+.wiz-body h2 { margin:0 0 8px; font-size:22px; }
+.wiz-body p { margin:0 0 14px; color:var(--soft); }
+.wiz-field { display:flex; flex-direction:column; gap:5px; margin:0 0 16px; }
+.wiz-field > span:first-child { font-weight:600; }
+.wiz-field small { color:var(--dim); }
+.wiz-field input, .wiz-field textarea { width:100%; box-sizing:border-box; padding:9px 11px; border:1px solid var(--line-input); border-radius:7px;
+  background:var(--well); color:var(--ink); font:inherit; }
+.wiz-field textarea { min-height:0; height:64px; font-family:'JetBrains Mono Variable', monospace; resize:vertical; }
+.wiz-body :focus-visible, .wiz-foot :focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.wiz-row { display:flex; gap:8px; align-items:center; }
+.wiz-row input { flex:1; }
+.wiz-check { display:flex; gap:9px; align-items:flex-start; margin:0 0 16px; }
+.wiz-check input { margin-top:4px; }
+.wiz-note { font-size:13px; color:var(--dim) !important; }
+.wiz-bad { color:var(--warn) !important; }
+.wiz-wait { color:var(--dim) !important; }
+.wiz-advice { padding:12px 14px; border-left:3px solid var(--accent); border-radius:4px; background:var(--accent-wash); color:var(--ink) !important; }
+.wiz-facts { display:grid; grid-template-columns:auto 1fr; gap:4px 16px; margin:0 0 14px; }
+.wiz-facts dt { color:var(--dim); }
+.wiz-facts dd { margin:0; }
+.wiz-keys { margin:0 0 16px; padding:0; list-style:none; border:1px solid var(--line); border-radius:8px; }
+.wiz-keys li { display:grid; grid-template-columns:12px 90px 1fr auto; gap:10px; align-items:center; padding:9px 12px; font-size:13px; }
+.wiz-keys li + li { border-top:1px solid var(--line-soft); }
+.wiz-keys li > span:not(.wiz-dot) { color:var(--dim); }
+/* Tools step (2026-12-05): longer names, and Install / Download / Make an account on the right */
+.wiz-sub { margin:14px 0 6px; font-size:12px; font-weight:600; color:var(--soft); text-transform:uppercase; letter-spacing:.06em; }
+.wiz-tools li { grid-template-columns:12px 120px 1fr auto; }
+.wiz-tools .wiz-acts { display:flex; gap:12px; align-items:center; white-space:nowrap; }
+.wiz-tools .wiz-acts em { color:var(--ok); font-style:normal; }
+.wiz-tools .wiz-acts .wiz-btn { padding:4px 10px; font-size:12px; }
+.wiz-dot { width:10px; height:10px; border-radius:50%; border:2px solid var(--line-strong); box-sizing:border-box; }
+.wiz-dot.on { background:var(--ok); border-color:var(--ok); }
+.wiz-body a { color:var(--accent); font-weight:600; }
+.wiz-links { margin:0 0 12px; padding-left:18px; }
+.wiz-links code { word-break:break-all; font-size:12px; }
+.wiz-list { margin:0 0 16px; padding-left:20px; color:var(--soft); }
+.wiz-list li { margin-bottom:6px; }
+.wiz-out { font-size:13px; color:var(--soft); }
+.wiz-foot { display:flex; gap:8px; align-items:center; padding:14px 18px; border-top:1px solid var(--line); }
+.wiz-gap { flex:1; }
+.wiz-btn { padding:9px 16px; border:1px solid var(--accent); border-radius:7px; background:var(--accent); color:var(--on-accent); font:inherit; font-weight:600; cursor:pointer; }
+.wiz-btn:hover { background:var(--accent-hover); }
+.wiz-btn.ghost { background:transparent; color:var(--ink); border-color:var(--line-strong); }
+.wiz-btn.ghost:hover { background:var(--well); }
+.wiz-btn[hidden] { display:none; }
+.wiz-body > .wiz-row { margin-bottom:12px; }

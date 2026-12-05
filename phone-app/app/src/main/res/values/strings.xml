@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Sherlock</string>
+    <!-- (2026-11-22 v2) long press on the app icon -->
+    <string name="talk_short">Talk to Sherlock</string>
+    <string name="talk_long">Talk to Sherlock (listening)</string>
+    <!-- (2026-11-22 v2) the big home-screen widget -->
+    <string name="widget_desc">Sherlock circle (tap to talk), time, battery, temperature, RAM, storage, the laptop and Sherlock\'s last answer.</string>
+    <!-- the screen helper in Settings > Accessibility -->
+    <string name="hands_label">Sherlock hands</string>
+    <string name="hands_desc">Lets Sherlock read the screen and tap, type and scroll for you, so he can do tasks inside other apps. A small card shows what he is doing, with a Stop button. He asks Yes or No before Send, Pay or Delete, and never works inside banking or payment apps. Password fields are never read.</string>
+</resources>

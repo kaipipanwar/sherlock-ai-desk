@@ -1,0 +1,13 @@
+{
+  "codeFile": "serve.py",
+  "kernelType": "script",
+  "accelerator": "gpu",
+  "machineShape": "NvidiaTeslaT4",
+  "needsInternet": true,
+  "estHours": 1,
+  "maxMinutes": 180,
+  "priority": 1,
+  "datasetSources": [],
+  "paramsPlaceholder": "__SHERLOCK_PARAMS_B64__",
+  "description": "Kaggle Spy: an uncensored (abliterated) chat model served by llama.cpp on 2x T4, reached through a private Cloudflare quick tunnel with a session key. Stops by itself when idle."
+}

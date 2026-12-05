@@ -1,0 +1,971 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Sherlock</title>
+<link rel="stylesheet" href="/xterm.css">
+<style>
+  #plan-sheet { position:fixed; inset:0; z-index:90; display:flex; flex-direction:column; gap:10px; padding:16px; background:var(--surface); color:var(--ink); }
+  #plan-sheet .ps-head { display:flex; flex-direction:column; gap:2px; } #plan-sheet .ps-head b { font-size:18px; } #plan-sheet small { color:var(--soft); }
+  #plan-sheet .ps-plan { flex:1; overflow:auto; margin:0; padding:12px; border:1px solid var(--line); border-radius:10px; background:var(--raised); white-space:pre-wrap; word-break:break-word; font:13px/1.5 ui-monospace, Consolas, monospace; }
+  #plan-sheet textarea { width:100%; box-sizing:border-box; padding:10px; border:1px solid var(--line); border-radius:10px; background:var(--raised); color:var(--ink); font:15px system-ui; }
+  #plan-sheet .ps-note { margin:0; color:var(--soft); font-size:13px; } #plan-sheet .ps-note:empty { display:none; }
+  #plan-sheet .ps-btns { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  #plan-sheet button { min-height:48px; border:1px solid var(--line); border-radius:10px; background:var(--raised); color:var(--ink); font:600 14px system-ui; }
+  #plan-sheet button.ps-go { background:#FF7A2F; border-color:#FF7A2F; color:#000; } #plan-sheet button:disabled { opacity:.5; }
+  /* Same colours as the desktop app (src/glass.css). Phone layout redone 2026-11-18. */
+  :root { --ground:#000; --surface:#0B0B0C; --raised:#141416; --line:#26282C; --ink:#EFEAE3; --soft:#B9B4AD; --dim:#7F848B;
+    --accent:#FF7A2F; --on-accent:#140800; --inhale:#5AA9FF; --ok:#5BD08A; --crit:#FF5148;
+    --glass:linear-gradient(180deg, rgb(255 255 255 / .06), rgb(255 255 255 / .018)); --glass-line:rgb(255 255 255 / .09); --glass-top:rgb(255 255 255 / .16); }
+  :root { color-scheme:dark; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; height:100%; background:var(--ground); color:var(--ink); font:15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { display:flex; flex-direction:column; height:100dvh; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); overflow:hidden; }
+  header { display:flex; align-items:center; gap:10px; padding:12px 16px 10px; border-bottom:1px solid var(--line); flex-shrink:0; }
+  .orb { width:20px; height:20px; border-radius:50%; background:radial-gradient(circle at 35% 35%, #ffd2b4, var(--accent) 45%, #401600 100%); box-shadow:0 0 14px rgb(255 122 47 / .55); animation:breathe 4s ease-in-out infinite; }
+  @keyframes breathe { 50% { transform:scale(.86); box-shadow:0 0 6px rgb(255 122 47 / .3); } }
+  header b { letter-spacing:.22em; font-size:13px; }
+  .pill { margin-left:auto; font-size:11px; padding:3px 9px; border-radius:99px; border:1px solid var(--glass-line); color:var(--soft); white-space:nowrap; }
+  .pill.full { color:var(--accent); border-color:rgb(255 122 47 / .4); }
+  .pill.off { color:var(--crit); border-color:rgb(255 81 72 / .4); }
+  main { flex:1; min-height:0; overflow:hidden; position:relative; }
+  section { position:absolute; inset:0; overflow:auto; padding:14px 16px 20px; display:none; }
+  section.on { display:block; }
+  h3 { margin:18px 0 8px; font-size:11px; font-weight:600; letter-spacing:.14em; color:var(--dim); text-transform:uppercase; }
+  h3:first-child { margin-top:2px; }
+  .tile { position:relative; border:1px solid var(--glass-line); border-top-color:var(--glass-top); background:var(--glass); border-radius:10px; padding:12px 14px; margin-bottom:10px; }
+  .tile::before { content:""; position:absolute; left:-1px; top:12px; width:3px; height:18px; border-radius:2px; background:var(--tile, transparent); }
+  .tile.live { --tile:var(--accent); } .tile.err { --tile:var(--crit); } .tile.done { --tile:var(--ok); }
+  .tile small { display:block; color:var(--dim); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+  .tile b { font-size:16px; } .tile p { margin:4px 0 0; color:var(--soft); font-size:13px; overflow-wrap:anywhere; }
+  .row { display:flex; gap:10px; } .row .tile { flex:1; min-width:0; }
+  .hq-ready { margin:-2px 0 4px; color:var(--soft); font-size:13px; }
+  .tile .t-stop { position:absolute; top:10px; right:10px; min-height:36px; padding:6px 12px; font-size:13px; color:var(--crit); border-color:rgb(255 81 72 / .4); }
+  .tile.live b { display:block; padding-right:72px; }
+  .empty { color:var(--dim); text-align:center; padding:18px 8px; font-size:14px; }
+  button { font:inherit; color:var(--ink); background:var(--raised); border:1px solid var(--line); border-radius:10px; padding:9px 12px; min-height:44px; white-space:nowrap; cursor:pointer; }
+  button:active { transform:scale(.97); }
+  button.primary { background:var(--accent); color:var(--on-accent); border-color:var(--accent); font-weight:600; }
+  button:disabled { opacity:.4; }
+  input { flex:1; min-width:0; font:inherit; font-size:16px; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  input:focus, button:focus-visible { outline:2px solid var(--inhale); outline-offset:1px; }
+  form { display:flex; gap:8px; }
+
+  /* Laptop tab */
+  .grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; }
+  .grid button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:68px; padding:8px 4px; font-size:12px; white-space:normal; line-height:1.15; }
+  .grid button i { font-style:normal; font-size:21px; color:var(--accent); }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chips button { min-height:38px; padding:7px 13px; border-radius:99px; font-size:14px; }
+  #screen-box { position:relative; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#050506; aspect-ratio:16/9; display:flex; align-items:center; justify-content:center; color:var(--dim); font-size:14px; }
+  #screen-box img { width:100%; height:100%; object-fit:contain; display:block; }
+  #screen-full { position:fixed; inset:0; z-index:80; background:#000; display:none; overflow:auto; }
+  #screen-full.on { display:block; }
+  #screen-full img { width:200%; max-width:none; display:block; }
+  #screen-full button { position:fixed; top:calc(env(safe-area-inset-top) + 12px); right:12px; border-radius:99px; background:rgb(0 0 0 / .7); }
+  #toast { position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 76px); transform:translateX(-50%); z-index:90; max-width:88vw; background:#1a1310; border:1px solid rgb(255 122 47 / .45); color:var(--ink); border-radius:12px; padding:10px 14px; font-size:14px; display:none; text-align:center; }
+  #toast.on { display:block; }
+
+  /* Terminal tab: a clean head row, the screen, one row of keys */
+  #s-term.on { display:flex; flex-direction:column; padding:8px 8px 0; }
+  .t-head { display:flex; align-items:center; gap:8px; padding:0 4px 8px; flex-shrink:0; }
+  .t-head b { font-size:14px; } .t-head span { color:var(--dim); font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0; }
+  .seg { display:flex; border:1px solid var(--line); border-radius:99px; overflow:hidden; flex-shrink:0; }
+  .seg button { border:0; border-radius:0; min-height:32px; padding:4px 11px; font-size:12px; background:none; color:var(--dim); }
+  .seg button.on { background:rgb(255 122 47 / .16); color:var(--accent); }
+  #term-wrap { flex:1; min-height:0; overflow:auto; background:#050506; border:1px solid var(--line); border-radius:10px; padding:6px 4px; }
+  #term { height:100%; }
+  #term-wrap.wide #term { width:max-content; }
+  .bar { display:flex; gap:6px; padding:8px 0; overflow-x:auto; flex-shrink:0; scrollbar-width:none; } .bar button { flex-shrink:0; } .bar::-webkit-scrollbar { display:none; }
+  .keys button { min-width:46px; padding:8px 10px; font-family:ui-monospace, monospace; font-size:13px; min-height:40px; }
+  #t-type { display:flex; gap:6px; flex-shrink:0; padding-bottom:6px; }
+  #t-type input { font-family:ui-monospace, monospace; font-size:15px; padding:8px 10px; }
+  .starts button { font-size:13px; min-height:38px; border-radius:99px; }
+
+  /* Chat tab */
+  #s-chat.on { display:flex; flex-direction:column; }
+  #msgs { flex:1; overflow:auto; display:flex; flex-direction:column; gap:8px; padding-bottom:8px; }
+  .m { max-width:88%; padding:9px 12px; border-radius:14px; white-space:pre-wrap; overflow-wrap:anywhere; font-size:15px; }
+  .m.user { align-self:flex-end; background:rgb(255 122 47 / .14); border:1px solid rgb(255 122 47 / .3); }
+  .m.sherlock, .m.assistant { align-self:flex-start; background:var(--surface); border:1px solid var(--line); }
+  .m .read { display:block; margin-top:8px; padding:4px 12px; border-radius:999px; border:1px solid rgb(255 122 47 / .45); background:rgb(255 122 47 / .1); color:var(--accent); font:inherit; font-size:13px; white-space:nowrap; }
+  .m .read.on { background:var(--accent); color:#000; }
+  .m.system { align-self:center; color:var(--dim); font-size:12px; padding:2px 8px; background:none; border:0; text-align:center; }
+  #chat-form { padding:8px 0 4px; flex-shrink:0; }
+
+  /* Kaggle Spy tab (2026-11-30) */
+  #s-spy.on { display:flex; flex-direction:column; gap:10px; }
+  .ks-card { border:1px solid var(--line); background:var(--surface); padding:10px 12px; display:grid; gap:8px; }
+  .ks-line { display:flex; align-items:center; gap:8px; font-size:14px; }
+  .ks-led { width:9px; height:9px; border-radius:50%; background:var(--dim); flex:0 0 auto; }
+  .ks-led[data-state="starting"] { background:#ffd166; }
+  .ks-led[data-state="ready"] { background:#20beff; box-shadow:0 0 8px #20beff; }
+  .ks-bar { height:4px; background:var(--line); overflow:hidden; } .ks-bar i { display:block; height:100%; background:#20beff; }
+  .ks-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .ks-row label { display:flex; gap:5px; align-items:center; font-size:13px; color:var(--soft); }
+  .ks-note { color:var(--dim); font-size:11.5px; line-height:1.4; margin:0; }
+  #ks-msgs { flex:1; overflow:auto; display:flex; flex-direction:column; gap:8px; min-height:0; }
+  #ks-form { display:flex; gap:6px; flex-shrink:0; padding-bottom:4px; }
+  #ks-form input { flex:1; min-width:0; }
+  #ks-talk { min-width:52px; }
+  nav button.spy-btn i { color:#20beff; }
+
+  nav { display:flex; border-top:1px solid var(--line); background:var(--ground); flex-shrink:0; }
+  nav button { flex:1; border:0; border-radius:0; background:none; color:var(--dim); padding:10px 0 8px; min-height:56px; font-size:11px; letter-spacing:.06em; display:flex; flex-direction:column; align-items:center; gap:2px; }
+  nav button i { font-style:normal; font-size:18px; }
+  nav button.on { color:var(--ink); box-shadow:inset 0 2px 0 var(--accent); }
+  nav button.voice-btn i { color:var(--accent); }
+
+  /* ---- Voice mode: the Sherlock circle fills the screen, orange glow runs round the edges ---- */
+  @property --va { syntax:'<angle>'; inherits:true; initial-value:0deg; }
+  #voice { position:fixed; inset:0; z-index:50; display:none; overflow:hidden; background:radial-gradient(circle at 50% 42%, #1c0b02 0%, #070300 45%, #000 78%);
+    --lvl:0; --va:0deg; touch-action:manipulation; user-select:none; -webkit-user-select:none; animation:vspin 7s linear infinite; }
+  #voice.on { display:block; }
+  #voice[data-state="thinking"] { animation-duration:2.2s; }
+  #voice[data-state="speaking"], #voice[data-state="listening"] { animation-duration:4s; }
+  @keyframes vspin { to { --va:360deg; } }
+  #v-orb { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .v-edge { position:absolute; inset:0; pointer-events:none; border-radius:34px;
+    background:conic-gradient(from var(--va), #FF7A2F, #FFB45A, #FF4A0A, #FFD3A6, #FF7A2F 60%, #E85A14, #FF7A2F);
+    -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
+    mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  .v-edge.line { padding:calc(2px + var(--lvl) * 3px); opacity:calc(.75 + var(--lvl) * .25); }
+  .v-glow { position:absolute; inset:0; pointer-events:none; border-radius:34px;
+    box-shadow:inset 0 0 calc(14px + var(--lvl) * 26px) calc(1px + var(--lvl) * 5px) rgb(255 122 47 / .85),
+               inset 0 0 calc(50px + var(--lvl) * 70px) calc(var(--lvl) * 10px) rgb(255 90 20 / .38); }
+  .v-top { position:absolute; left:0; right:0; top:0; display:flex; align-items:center; gap:10px; padding:calc(env(safe-area-inset-top) + 18px) 22px 0; }
+  .v-top b { letter-spacing:.3em; font-size:12px; color:var(--soft); }
+  .v-top .pill { margin-left:auto; }
+  #v-close { min-height:40px; padding:0 14px; border-radius:99px; background:rgb(0 0 0 / .45); border-color:rgb(255 122 47 / .35); font-size:13px; color:var(--ink); }
+  .v-bottom { position:absolute; left:0; right:0; bottom:0; padding:0 18px calc(env(safe-area-inset-bottom) + 18px); text-align:center; pointer-events:none; }
+  .v-bottom > * { pointer-events:auto; }
+  #v-state { font-size:13px; letter-spacing:.24em; text-transform:uppercase; color:var(--accent); text-shadow:0 0 12px rgb(255 122 47 / .7); pointer-events:none; }
+  #v-heard { margin:6px auto 0; max-width:520px; color:var(--soft); font-size:14px; font-style:italic; min-height:1.3em; pointer-events:none; }
+  #v-said { margin:6px auto 12px; max-width:520px; max-height:30vh; overflow:auto; color:var(--ink); font-size:18px; line-height:1.4; text-shadow:0 1px 8px #000; overscroll-behavior:contain; }
+  #v-said:empty { display:none; }
+  #v-shot { display:none; margin:0 auto 10px; max-width:520px; border-radius:12px; overflow:hidden; border:1px solid rgb(255 122 47 / .4); }
+  #v-shot.on { display:block; } #v-shot img { width:100%; display:block; }
+  .v-tools { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; }
+  .v-tools button, .v-yn button { background:rgb(0 0 0 / .55); border-color:rgb(255 122 47 / .35); border-radius:99px; padding:8px 15px; font-size:13px; min-height:40px; }
+  .v-yn { display:none; justify-content:center; gap:12px; margin-bottom:10px; }
+  .v-yn.on { display:flex; }
+  .v-yn button { font-size:16px; min-width:110px; min-height:48px; }
+  .v-yn button.primary { background:var(--accent); color:var(--on-accent); }
+  #v-form { max-width:520px; margin:10px auto 0; }
+  #v-form[hidden] { display:none; }
+  #v-form input { background:rgb(0 0 0 / .6); border-color:rgb(255 122 47 / .4); }
+  #v-help { color:#ffb8a8; font-size:13px; margin-top:8px; }
+  @media (prefers-reduced-motion: reduce) { #voice { animation:none; } }
+</style>
+<!--BRAIN-START (generated by phone-app/build-phone-page.cjs, do not edit here)-->
+<style>
+  .pb { position:absolute; left:50%; top:46%; width:min(98vw, 84vh); aspect-ratio:1; transform:translate(-50%, -50%); pointer-events:none; overflow:visible; }
+  /* Only the parts that spin or breathe turn round their own middle (as in glass.css). Never set this on every
+     group: the group that scales the Sherlock mark would then move off centre. */
+  .pb .core, .pb .core-glow, .pb .rim-arcs, .pb .rj-ticks, .pb .rj-arc-a, .pb .rj-arc-b,
+  .pb .jm-glow, .pb .jm-ticks, .pb .jm-arc { transform-box:fill-box; transform-origin:center; }
+  .pb .age-ring { fill:none; stroke:#A87548; stroke-opacity:.22; stroke-width:.8; stroke-dasharray:2 5; }
+  .pb .sphere-rim { fill:none; stroke:rgb(255 122 47 / .22); stroke-width:1; }
+  .pb .rim-arcs { fill:none; stroke:#FF9A5C; stroke-width:2.4; stroke-dasharray:var(--arc) var(--gap); filter:drop-shadow(0 0 5px #FF7A2F); animation:pb-spin 16s linear infinite; opacity:.55; transition:opacity .5s; }
+  .pb .rj-ring { fill:none; stroke:#FF7A2F; stroke-width:.7; opacity:.35; }
+  .pb .rj-ticks { fill:none; stroke:#FFB27A; stroke-width:5; stroke-dasharray:.25 .75; opacity:.3; animation:pb-spin 140s linear infinite reverse; }
+  .pb .rj-arc-a { fill:none; stroke:#FF7A2F; stroke-width:2.2; stroke-dasharray:18 7; opacity:.75; filter:drop-shadow(0 0 3px rgb(255 122 47 / .6)); animation:pb-spin 48s linear infinite; }
+  .pb .rj-arc-b { fill:none; stroke:#FFB27A; stroke-width:1.2; stroke-dasharray:30 5 10 5; opacity:.55; animation:pb-spin 30s linear infinite reverse; }
+  .pb .core { transform:scale(calc(1 + var(--lvl, 0) * .35)); transition:transform .12s linear; }
+  .pb .sherlock-disc { fill:rgb(8 6 4 / .72); stroke:#FFA170; stroke-width:1.4; filter:drop-shadow(0 0 10px rgb(255 122 47 / .35)); animation:pb-disc 2.4s ease-in-out infinite; }
+  .pb .sherlock-ring { fill:none; stroke:#FFC79E; stroke-width:2.2; stroke-dasharray:.6 2.4; opacity:.5; }
+  .pb .core-glow { animation:pb-breathe 4s ease-in-out infinite; }
+  .pb { --jm-c:#FF7A2F; --jm-hi:#FFB27A; --jm-t:1; }
+  .pb .jm-glow { animation:pb-jm-breathe calc(4s * var(--jm-t)) ease-in-out infinite; }
+  .pb .jm-ring { fill:none; stroke:var(--jm-c); stroke-width:.7; }
+  .pb .jm-ring-out { opacity:.5; } .pb .jm-ring-in { opacity:.38; }
+  .pb .jm-ticks { fill:none; stroke:var(--jm-hi); stroke-width:3.2; stroke-dasharray:.5 2.5; opacity:.38; animation:pb-spin calc(70s * var(--jm-t)) linear infinite reverse; }
+  .pb .jm-arc { fill:none; stroke:var(--jm-c); }
+  .pb .jm-arc-a { stroke-width:2.4; stroke-dasharray:18 7; opacity:.85; animation:pb-spin calc(16s * var(--jm-t)) linear infinite; }
+  .pb .jm-arc-b { stroke-width:1.5; stroke-dasharray:30 5 10 5; stroke:var(--jm-hi); opacity:.8; animation:pb-spin calc(9s * var(--jm-t)) linear infinite reverse; }
+  .pb .jm-core { fill:var(--jm-hi); filter:drop-shadow(0 0 3px var(--jm-c)); }
+  .pb .jm-spark { fill:#FFF3E8; opacity:.95; }
+  /* States, as on the laptop: listening turns blue, thinking spins fast, speaking glows bright */
+  [data-state="listening"] .pb { --jm-c:#5AA9FF; --jm-hi:#D6ECFF; }
+  [data-state="listening"] .pb .core-glow { filter:hue-rotate(180deg) saturate(1.4); }
+  [data-state="thinking"] .pb { --jm-t:.45; }
+  [data-state="speaking"] .pb { --jm-t:.7; --jm-hi:#FFD9BD; }
+  :is([data-state="listening"], [data-state="thinking"], [data-state="speaking"]) .pb .rim-arcs { opacity:1; }
+  :is([data-state="listening"], [data-state="thinking"], [data-state="speaking"]) .pb .rj-arc-a { animation-duration:16s; opacity:.95; }
+  :is([data-state="listening"], [data-state="thinking"], [data-state="speaking"]) .pb .rj-arc-b { animation-duration:9s; opacity:.8; }
+  @keyframes pb-spin { to { transform:rotate(360deg); } }
+  @keyframes pb-breathe { 0%, 100% { transform:scale(.92); } 50% { transform:scale(1.1); } }
+  @keyframes pb-jm-breathe { 0%, 100% { transform:scale(.88); opacity:.6; } 50% { transform:scale(1.12); opacity:1; } }
+  @keyframes pb-disc { 0%, 100% { filter:drop-shadow(0 0 10px rgb(255 122 47 / .4)); } 50% { filter:drop-shadow(0 0 26px rgb(255 122 47 / .85)); } }
+  @media (prefers-reduced-motion: reduce) { .pb * { animation:none !important; } }
+</style>
+<script>
+// Draws the circle. Sizes follow the laptop: rim R, rim rings at R+16 / R+10 / R+4.5 / R-3, core = R x 0.2.
+function sherlockBrainSvg() {
+  const R = 170, coreR = R * 0.2, C = 2 * Math.PI * R;
+  const c = (cls, r, extra = '') => `<circle class="${cls}" cx="0" cy="0" r="${r.toFixed(1)}" ${extra}/>`;
+  const ages = [0.38, 0.56, 0.74, 0.9].map((k) => c('age-ring', R * k)).join('');
+  const k = (coreR * 0.7 / 46).toFixed(4);
+  const mark = `<g transform="scale(${k}) translate(-50 -50)">`
+    + '<circle class="jm-glow" cx="50" cy="50" r="34" fill="url(#pb-jm-glow)"/>'
+    + '<circle class="jm-ring jm-ring-out" cx="50" cy="50" r="46"/>'
+    + '<circle class="jm-ticks" cx="50" cy="50" r="42" pathLength="120"/>'
+    + '<circle class="jm-arc jm-arc-a" cx="50" cy="50" r="37" pathLength="100"/>'
+    + '<circle class="jm-arc jm-arc-b" cx="50" cy="50" r="31.5" pathLength="100"/>'
+    + '<circle class="jm-ring jm-ring-in" cx="50" cy="50" r="26"/>'
+    + '<circle cx="50" cy="50" r="20" fill="url(#pb-jm-core)"/>'
+    + '<circle class="jm-core" cx="50" cy="50" r="16"/>'
+    + '<circle class="jm-spark" cx="50" cy="50" r="7"/></g>';
+  return `<svg class="pb" viewBox="-200 -200 400 400" aria-hidden="true" focusable="false"><defs>`
+    + '<radialGradient id="pb-core-glow"><stop offset="0" stop-color="#FFB27A" stop-opacity=".95"/><stop offset=".18" stop-color="#FF7A2F" stop-opacity=".75"/><stop offset=".5" stop-color="#E2531B" stop-opacity=".22"/><stop offset="1" stop-color="#E2531B" stop-opacity="0"/></radialGradient>'
+    + '<radialGradient id="pb-jm-glow"><stop offset="0" stop-color="#FFB27A" stop-opacity=".9"/><stop offset=".45" stop-color="#FF7A2F" stop-opacity=".45"/><stop offset="1" stop-color="#E2531B" stop-opacity="0"/></radialGradient>'
+    + '<radialGradient id="pb-jm-core"><stop offset="0" stop-color="#FFF3E8"/><stop offset=".35" stop-color="#FFB27A"/><stop offset=".8" stop-color="#FF7A2F"/><stop offset="1" stop-color="#FF7A2F" stop-opacity="0"/></radialGradient></defs>'
+    + c('sphere-rim', R) + c('rim-arcs', R, `style="--arc:${(C / 5 - 70).toFixed(1)}px;--gap:70px"`)
+    + c('rj-ring', R + 16, 'pathLength="100"') + c('rj-ticks', R + 10, 'pathLength="240"') + c('rj-arc-a', R + 4.5, 'pathLength="100"') + c('rj-arc-b', R - 3, 'pathLength="100"')
+    + `<g>${ages}</g>`
+    + `<g class="core"><circle class="sherlock-disc" r="${coreR.toFixed(1)}"/><circle class="sherlock-ring" r="${(coreR * 0.93).toFixed(1)}" pathLength="120"/>`
+    + `<g class="core-glow"><circle r="${(coreR * 1.6).toFixed(1)}" fill="url(#pb-core-glow)"/>${mark}</g></g></svg>`;
+}
+</script>
+<!--BRAIN-END-->
+<!--TACTICAL-START-->
+<style>
+/* Sherlock phone · Tactical layer (2026-11-22, Claude Code). The same look as the laptop's
+   control-center/src/tactical.css: map grid, square machined corners, corner brackets, stencil labels,
+   mono readouts. One accent (orange); blue only for listening. build-phone-page.cjs puts this file into
+   BOTH phone pages (app/src/main/assets/phone.html and control-center/public/mobile.html). */
+:root { --tac-grid:rgb(255 122 47 / .03); --tac-grid-major:rgb(255 122 47 / .065); --tac-bk:rgb(255 122 47 / .7);
+  --tac-mono:ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; --tac-stencil:"Rajdhani", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif; }
+
+/* Plotting-board grid behind everything */
+body { background:
+  linear-gradient(var(--tac-grid-major) 1px, transparent 1px) 0 0 / 96px 96px,
+  linear-gradient(90deg, var(--tac-grid-major) 1px, transparent 1px) 0 0 / 96px 96px,
+  linear-gradient(var(--tac-grid) 1px, transparent 1px) 0 0 / 24px 24px,
+  linear-gradient(90deg, var(--tac-grid) 1px, transparent 1px) 0 0 / 24px 24px, #000 !important; }
+
+/* Square corners everywhere */
+button, input, select, textarea, .tile, .msg, .pill, .grid button, .chips button, #screen-box { border-radius:2px !important; }
+
+/* Corner brackets: the target-frame look, painted as background layers */
+.tile, .msg, .grid button, .tac-card, #screen-box {
+  background-image:
+    linear-gradient(var(--tac-bk) 0 0), linear-gradient(var(--tac-bk) 0 0), linear-gradient(var(--tac-bk) 0 0), linear-gradient(var(--tac-bk) 0 0),
+    linear-gradient(var(--tac-bk) 0 0), linear-gradient(var(--tac-bk) 0 0), linear-gradient(var(--tac-bk) 0 0), linear-gradient(var(--tac-bk) 0 0),
+    linear-gradient(180deg, rgb(255 255 255 / .045), rgb(255 255 255 / .012)) !important;
+  background-size:9px 1px, 1px 9px, 9px 1px, 1px 9px, 9px 1px, 1px 9px, 9px 1px, 1px 9px, auto !important;
+  background-position:0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%, 0 0 !important;
+  background-repeat:no-repeat !important;
+}
+.msg.me { --tac-bk:rgb(255 122 47 / .9); }
+
+/* Stencil section labels: "// LAPTOP SCREEN" */
+h3, .tac-label { font:700 12px/1.2 var(--tac-stencil) !important; letter-spacing:.22em !important; text-transform:uppercase; color:var(--accent) !important; }
+h3::before, .tac-label::before { content:'// '; opacity:.7; }
+
+/* Readouts and small text in mono */
+.pill, small, .tile small, #state, #v-state, .msg small { font-family:var(--tac-mono) !important; letter-spacing:.08em; text-transform:uppercase; }
+.pill i, .led { border-radius:1px !important; }
+
+/* Top bar and bottom rail: hardware edges */
+header, .bar:not(.keys):not(.starts) { background:linear-gradient(180deg, rgb(255 122 47 / .05), transparent), #000 !important; box-shadow:0 1px 0 rgb(255 122 47 / .25); }
+nav { box-shadow:0 -1px 0 rgb(255 122 47 / .25); background:#000 !important; }
+nav button { font-family:var(--tac-stencil) !important; font-weight:700 !important; letter-spacing:.16em !important; text-transform:uppercase; }
+nav button[aria-current="page"], nav button.on { background:linear-gradient(0deg, rgb(255 122 47 / .14), transparent) !important; color:var(--ink) !important; }
+
+/* Inputs like a console */
+input, textarea { font-family:var(--tac-mono) !important; font-size:14px !important; background:#06070A !important; }
+input:focus-visible { border-color:var(--accent) !important; box-shadow:0 0 0 1px var(--accent), 0 0 14px rgb(255 122 47 / .25) !important; outline:none; }
+
+/* The Sherlock circle sits in a reticle: thin crosshair lines and range marks */
+#v-sherlock::before, #voice::before { content:''; position:absolute; inset:0; pointer-events:none; z-index:0; opacity:.5;
+  background:
+    linear-gradient(90deg, transparent calc(50% - .5px), rgb(255 122 47 / .25) calc(50% - .5px), rgb(255 122 47 / .25) calc(50% + .5px), transparent calc(50% + .5px)) 0 0 / 100% 100% no-repeat,
+    linear-gradient(0deg, transparent calc(54% - .5px), rgb(255 122 47 / .25) calc(54% - .5px), rgb(255 122 47 / .25) calc(54% + .5px), transparent calc(54% + .5px)) 0 0 / 100% 100% no-repeat;
+  -webkit-mask:radial-gradient(circle at 50% 46%, transparent 0 min(36vw, 29vh), #000 min(37vw, 30vh)); mask:radial-gradient(circle at 50% 46%, transparent 0 min(36vw, 29vh), #000 min(37vw, 30vh)); }
+#v-sherlock[data-state="listening"]::before, #voice[data-state="listening"]::before { filter:hue-rotate(185deg) saturate(1.3); opacity:.8; }
+/* Listening = the same blue glow as the laptop's brain when clicked */
+#v-sherlock[data-state="listening"], #voice[data-state="listening"] { background:radial-gradient(circle at 50% 46%, #021229 0%, #01060f 42%, #000 76%) !important; }
+[data-state="listening"] .pb .rim-arcs { stroke:#7DBBFF; filter:drop-shadow(0 0 6px #5AA9FF); }
+[data-state="listening"] .pb .rj-arc-a, [data-state="listening"] .pb .rj-ring { stroke:#5AA9FF; }
+[data-state="listening"] .pb .rj-arc-b, [data-state="listening"] .pb .rj-ticks { stroke:#BFE0FF; }
+[data-state="listening"] .pb .sherlock-disc { stroke:#9CCBFF; filter:drop-shadow(0 0 16px rgb(90 169 255 / .8)); animation:none; }
+#v-sherlock[data-state="listening"] #state, #voice[data-state="listening"] #v-state { color:var(--inhale) !important; text-shadow:0 0 12px rgb(90 169 255 / .7) !important; }
+
+/* Glass on every tile (2026-11-22): the same glass as the laptop (control-center/src/glass-all.css).
+   See-through fill, diagonal light sheen, bright top edge, blur of what is behind, soft shadow. Brackets stay. */
+/* v2 (same day): softer, clearer, shinier, less light: less white fill, a thin diagonal reflection, a crisp top edge. */
+/* v3 (2026-11-22): "a little bit less light, not much" -> about 15% less */
+:root { --glass-shine:linear-gradient(115deg, transparent 0 14%, rgb(255 255 255 / .039) 17%, rgb(255 255 255 / .011) 24%, transparent 30%, transparent 62%, rgb(255 255 255 / .017) 66%, transparent 72%);
+  --glass-fill:linear-gradient(180deg, rgb(255 255 255 / .031) 0, rgb(255 255 255 / .007) 38%, transparent 70%);
+  --glass-shadow:inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .02), inset 0 -14px 22px -16px rgb(0 0 0 / .5), 0 10px 24px rgb(0 0 0 / .55); }
+.tile, .msg, .grid button, .tac-card, #screen-box, .chips button, .ai-row button, .tac-btn:not(.primary) {
+  border:1px solid rgb(255 255 255 / .08) !important; border-top-color:rgb(255 255 255 / .14) !important;
+  -webkit-backdrop-filter:blur(20px) saturate(1.5); backdrop-filter:blur(20px) saturate(1.5);
+  box-shadow:var(--glass-shadow) !important; background-color:rgb(8 9 11 / .2) !important;
+}
+.tile, .msg, .grid button, .tac-card, #screen-box {
+  background-image:
+    linear-gradient(var(--tac-bk) 0 0), linear-gradient(var(--tac-bk) 0 0), linear-gradient(var(--tac-bk) 0 0), linear-gradient(var(--tac-bk) 0 0),
+    linear-gradient(var(--tac-bk) 0 0), linear-gradient(var(--tac-bk) 0 0), linear-gradient(var(--tac-bk) 0 0), linear-gradient(var(--tac-bk) 0 0),
+    var(--glass-shine), var(--glass-fill) !important;
+  background-size:9px 1px, 1px 9px, 9px 1px, 1px 9px, 9px 1px, 1px 9px, 9px 1px, 1px 9px, auto, auto !important;
+  background-position:0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%, 0 0, 0 0 !important;
+}
+.chips button, .ai-row button, .tac-btn:not(.primary) { background-image:var(--glass-shine), var(--glass-fill) !important; background-size:auto !important; background-repeat:no-repeat !important; }
+/* My own messages keep their orange tint under the glass */
+.msg.me { background-color:rgb(255 122 47 / .10) !important; border-color:rgb(255 122 47 / .4) !important; border-top-color:rgb(255 170 120 / .5) !important; }
+/* Pressed: the glass lights up orange */
+.tile:active, .grid button:active, .chips button:active, .ai-row button:active, .tac-btn:not(.primary):active { background-color:rgb(255 122 47 / .18) !important; }
+/* Only the tile you press lights up (2026-11-22, Claude Code), same as glass-all.css on the laptop.
+   Pressing a button inside a tile also "presses" the tile, so the tile goes back to rest while one of its buttons is pressed. */
+:is(.tile, .tac-card, #screen-box, .grid button):has(:is(.tile, .grid button, .chips button, .ai-row button, .tac-btn, button.primary, .send):active) { background-color:rgb(8 9 11 / .2) !important; }
+
+/* Phone / laptop icons in the top bar (2026-11-22 v2): the one in use is solid orange.
+   The small dot on the laptop: green = the laptop is on, blinking orange = looking for it. */
+.modes { margin-left:auto; display:flex; flex:none; border:1px solid rgb(255 122 47 / .45); }
+.modes[hidden] { display:none !important; }
+.mode { position:relative; width:50px; min-height:38px; padding:0; display:grid; place-items:center; border:0 !important; background:transparent; color:var(--soft, #B9B4AD); }
+.mode + .mode { border-left:1px solid rgb(255 122 47 / .45) !important; }
+.mode svg { width:22px; height:22px; }
+.mode.on { background:var(--accent, #FF7A2F) !important; color:var(--on-accent, #140800) !important; box-shadow:0 0 14px rgb(255 122 47 / .45); }
+.mode:not(.on):active { background:rgb(255 122 47 / .2); }
+.mode[disabled] { opacity:1; cursor:default; }
+.mode .dot { position:absolute; top:5px; right:6px; width:7px; height:7px; border-radius:50% !important; background:var(--faint, #4A4E54); }
+.mode .dot.up { background:#5BD08A; box-shadow:0 0 8px #5BD08A; }
+.mode .dot.checking { background:var(--accent, #FF7A2F); animation:mode-dot 1s ease-in-out infinite; }
+@keyframes mode-dot { 50% { opacity:.25; } }
+
+@media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
+
+/* Orange glass instead of solid orange (2026-11-22, Claude Code), same as the laptop (glass-all.css).
+   asked: "very light orange glass see-through, fonts solid orange and the border solid orange".
+   Covers the page tag (01 / Sherlock), send, main buttons and the phone/laptop switch. */
+.tag, .send, .tac-btn.primary, button.primary, .v-yn button.primary, .mode.on {
+  color:var(--accent, #FF7A2F) !important;
+  border:1px solid var(--accent, #FF7A2F) !important;
+  background-color:rgb(255 122 47 / .10) !important;
+  background-image:var(--glass-shine), var(--glass-fill) !important;
+  background-size:auto !important; background-repeat:no-repeat !important;
+  -webkit-backdrop-filter:blur(22px) saturate(1.5) !important; backdrop-filter:blur(22px) saturate(1.5) !important;
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .15), inset 0 -10px 18px -14px rgb(0 0 0 / .5) !important;
+}
+.mode.on { border:0 !important; box-shadow:inset 0 0 0 1px var(--accent, #FF7A2F), inset 0 1px 0 rgb(255 255 255 / .15) !important; }
+.tag small { color:var(--accent, #FF7A2F); opacity:.7; }
+.send:active, .tac-btn.primary:active, button.primary:active { background-color:rgb(255 122 47 / .2) !important; }
+/* The tag has cut corners, so its border is drawn inside and follows the cut */
+.tag { border:0 !important; box-shadow:inset 0 0 0 1px var(--accent, #FF7A2F), inset 0 1px 0 rgb(255 255 255 / .15) !important; }
+/* When this page is opened on the laptop: the same thin-black-edge arrow */
+/* 2026-11-23: white cursor removed, Windows Sherlock Orange Glass cursor shows instead */
+/* Thin light orange edges + black text on hover / press (2026-11-22, Claude Code), same as glass-all.css.
+   Roll back = tactical-phone.snippet.css.bak-thin-edge-20261122 */
+.send, .tac-btn.primary, button.primary, .v-yn button.primary { border:1px solid rgb(255 122 47 / .32) !important; }
+.mode.on, .tag { border:0 !important; box-shadow:inset 0 0 0 1px rgb(255 122 47 / .32), inset 0 1px 0 rgb(255 255 255 / .12) !important; }
+.mic, .bar .ghost, .chips button, .cmd-toggle, .ai-row button, .tac-btn { border-color:rgb(255 122 47 / .25) !important; }
+.tag:hover, .tag:active, .send:hover, .send:active, .tac-btn.primary:hover, .tac-btn.primary:active,
+button.primary:hover, button.primary:active, .v-yn button.primary:hover, .v-yn button.primary:active, .mode.on:hover {
+  color:#000 !important; background-color:rgb(255 122 47 / .92) !important;
+}
+.tag:hover *, .tag:active *, .send:hover *, .send:active *, .tac-btn.primary:hover *, .tac-btn.primary:active *,
+button.primary:hover *, button.primary:active *, .mode.on:hover * { color:#000 !important; }
+/* The dark glass layer sat on top of the orange; on hover / press the orange goes into that layer so black text reads */
+.tag:hover, .tag:active, .send:hover, .send:active, .tac-btn.primary:hover, .tac-btn.primary:active,
+button.primary:hover, button.primary:active, .v-yn button.primary:hover, .v-yn button.primary:active, .mode.on:hover {
+  background-image:var(--glass-shine), linear-gradient(rgb(255 122 47 / .92), rgb(255 122 47 / .92)) !important;
+}
+/* Page tag back to solid orange, black text (2026-11-22, Claude Code), same as the laptop.
+   asked: "page tags same as before solid orange with black fonts, only keep glass to the buttons".
+   Glass light also lowered about 15% again. Roll back = tactical-phone.snippet.css.bak-solid-tag-20261122 */
+.tag, .tag:hover, .tag:active {
+  color:#140800 !important; background:#FF7A2F !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+  box-shadow:0 0 18px rgb(255 122 47 / .4) !important;
+}
+.tag *, .tag:hover *, .tag:active * { color:#140800 !important; }
+.tag small { color:rgb(20 8 0 / .62) !important; opacity:1 !important; }
+</style>
+<!--TACTICAL-END-->
+</head>
+<body>
+<header><span class="orb" aria-hidden="true"></span><b>Sherlock</b><span class="pill" id="zone">Connecting…</span><!-- (2026-11-22 v2) icons instead of words: phone mode, and the laptop (in use). Only shown inside the Sherlock app. -->
+<span class="modes" id="go-phone" hidden role="group" aria-label="Where Sherlock works"><button class="mode" id="go-phone-btn" type="button" aria-label="Switch to phone mode" title="Switch to phone mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 18.5h3"/></svg></button><button class="mode on" type="button" aria-label="Laptop mode, in use" aria-pressed="true" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4.5" width="16" height="11" rx="1.5"/><path d="M2 19.5h20"/></svg></button></span></header>
+<main>
+  <section id="s-laptop" class="on">
+    <h3>Laptop screen</h3>
+    <div id="screen-box" role="button" aria-label="Laptop screen. Tap to see it big.">Tap Screenshot to see the laptop screen</div>
+    <h3>Quick actions</h3>
+    <div class="grid">
+      <button data-pc="screen"><i>▣</i>Screenshot</button><button data-pc="lock"><i>⊡</i>Lock</button><button data-pc="battery"><i>▮</i>Battery</button><button data-pc="playpause"><i>⏯</i>Play / pause</button>
+      <button data-pc="voldown"><i>−</i>Volume</button><button data-pc="volup"><i>+</i>Volume</button><button data-pc="mute"><i>⊘</i>Mute</button><button data-pc="next"><i>⏭</i>Next</button>
+    </div>
+    <h3>Open on the laptop</h3>
+    <div class="chips" id="open-apps"></div>
+    <div class="chips" id="open-sites" style="margin-top:8px"></div>
+    <div class="chips" id="open-folders" style="margin-top:8px"></div>
+    <form id="search-form" style="margin-top:10px"><input id="search-in" placeholder="Search Google on the laptop…" autocomplete="off" enterkeyhint="search"><button class="primary">Go</button></form>
+    <h3>Right now</h3>
+    <div class="row"><div class="tile"><small>Terminal</small><b id="t-name">None</b></div><div class="tile"><small>Memory</small><b id="mem">–</b><p id="clock"></p></div></div>
+    <div class="tile" id="agent-tile"><small>AI at work</small><b id="agent">Nobody right now</b><p id="agent-task"></p></div>
+    <h3>Sherlock HQ</h3>
+    <div class="row"><div class="tile"><small>Tasks done</small><b id="hq-tasks">–</b></div><div class="tile"><small>Saved</small><b id="hq-saved">–</b></div><div class="tile"><small>Lessons</small><b id="hq-lessons">–</b></div></div>
+    <p class="hq-ready" id="hq-ready"></p>
+    <h3>Sherlock tasks</h3>
+    <div id="tasks"><div class="empty">No tasks yet. Ask Sherlock to do something.</div></div>
+  </section>
+  <section id="s-term">
+    <div class="t-head"><b id="t-title">Terminal</b><span id="t-cwd"></span>
+      <div class="seg" role="group" aria-label="Terminal size"><button id="fit-phone" class="on">Phone size</button><button id="fit-laptop">Laptop size</button></div></div>
+    <div id="term-wrap"><div id="term"></div></div>
+    <div class="bar keys" id="keys">
+      <button data-k="&#13;">⏎</button><button data-k="&#27;">Esc</button><button data-k="&#27;[A">↑</button><button data-k="&#27;[B">↓</button><button data-k="&#9;">Tab</button><button data-k="&#3;">Ctrl C</button><button data-k="1&#13;">1 ⏎</button><button data-k="2&#13;">2 ⏎</button><button data-k="y&#13;">y ⏎</button><button data-k="n&#13;">n ⏎</button>
+    </div>
+    <form id="t-type"><input id="t-in" placeholder="Type a line for the terminal…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send"><button class="primary">Send</button></form>
+    <div class="bar starts"><button data-start="claude">▶ Claude Code</button><button data-start="codex">▶ Codex</button><button data-start="hermes">▶ Hermes</button><button data-start="shell">▶ PowerShell</button><button data-stop>■ Stop</button></div>
+  </section>
+  <section id="s-spy">
+    <div class="ks-card">
+      <div class="ks-line"><span class="ks-led" id="ks-led" aria-hidden="true"></span><b id="ks-text">Kaggle Spy is off</b></div>
+      <div class="ks-bar" id="ks-bar" hidden><i id="ks-bar-i"></i></div>
+      <div class="ks-row" id="ks-modes"><label><input type="radio" name="ks-mode" value="best" checked>Best</label><label><input type="radio" name="ks-mode" value="fast">Fast</label>
+        <button class="primary" id="ks-go" type="button">Connect</button><button id="ks-stop" type="button" hidden>Stop</button></div>
+      <p class="ks-note">An uncensored AI on Kaggle's free GPUs. Ready in about 5-10 min; it turns off after 7 quiet min. Words go to Kaggle (Google); health words and passwords are blocked. Nothing is saved.</p>
+    </div>
+    <div id="ks-msgs"><div class="empty">Connect, then type or press Talk.</div></div>
+    <form id="ks-form"><input id="ks-in" placeholder="Ask Kaggle Spy…" autocomplete="off" enterkeyhint="send"><button type="button" id="ks-talk" aria-label="Talk to Kaggle Spy">🎙</button><button class="primary">Send</button></form>
+  </section>
+  <section id="s-chat">
+    <div id="msgs"><div class="empty">Sherlock's chat shows here.</div></div>
+    <form id="chat-form"><input id="chat-in" placeholder="Write to Sherlock…" autocomplete="off" enterkeyhint="send"><button class="primary">Send</button></form>
+  </section>
+</main>
+<nav>
+  <button class="voice-btn" id="voice-open"><i>●</i>SHERLOCK</button>
+  <button data-tab="laptop" class="on"><i>▣</i>LAPTOP</button>
+  <button data-tab="term"><i>›_</i>TERMINAL</button>
+  <button data-tab="chat"><i>☰</i>CHAT</button>
+  <button data-tab="spy" class="spy-btn"><i>◉</i>SPY</button>
+</nav>
+<div id="screen-full"><img id="screen-big" alt="Laptop screen"><button id="screen-close">✕ Close</button></div>
+<div id="toast" role="status"></div>
+<div id="voice" data-state="idle" role="dialog" aria-label="Sherlock voice mode">
+  <canvas id="v-orb" aria-hidden="true"></canvas>
+  <div id="v-brain" aria-hidden="true"></div>
+  <div class="v-glow" aria-hidden="true"></div><div class="v-edge line" aria-hidden="true"></div>
+  <div class="v-top"><b>SHERLOCK</b><span class="pill" id="v-zone"></span><button id="v-close" aria-label="Close voice mode">Laptop ›</button></div>
+  <div class="v-bottom">
+    <div id="v-state">Tap the circle to talk</div>
+    <div id="v-heard"></div>
+    <div id="v-shot"><img alt="Laptop screen"></div>
+    <div id="v-said" aria-live="polite"></div>
+    <div class="v-yn" id="v-yn"><button class="primary" data-yn="yes">Yes</button><button data-yn="no">No</button></div>
+    <div class="v-tools"><button id="v-type">⌨ Type</button><button id="v-hands">Hands-free: on</button><button id="v-stop" hidden>■ Stop</button></div>
+    <form id="v-form" hidden><input id="v-in" placeholder="Say it in words…" autocomplete="off" enterkeyhint="send"><button class="primary">Send</button></form>
+    <div id="v-help" hidden></div>
+  </div>
+</div>
+<script src="/xterm.js"></script>
+<script>
+// The app (v1.2+) has a phone mode that works with the laptop off. Show its button only inside that app.
+(() => { const b = document.getElementById('go-phone'); if (window.SherlockNative && typeof SherlockNative.phoneMode === 'function') { b.hidden = false; document.getElementById('go-phone-btn').addEventListener('click', () => SherlockNative.phoneMode()); } })();
+</script>
+<script src="/fit.js"></script>
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const NAMES = { claude:'Claude Code', codex:'Codex', hermes:'Hermes', shell:'PowerShell', deepseek:'DeepSeek', local:'Sherlock' };
+let zone = ''; let tab = 'laptop';
+const tasks = new Map();
+
+function toast(t) { const n = $('#toast'); n.textContent = t; n.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => n.classList.remove('on'), 3500); }
+async function post(url, body) {
+  if (zone !== 'full') { toast('Not connected to the laptop.'); return null; }
+  try {
+    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-sherlock': '1' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { toast(j.error || 'Refused.'); return null; }
+    return j;
+  } catch { toast('Laptop not reachable.'); return null; }
+}
+
+// ---------- Laptop tab ----------
+const LISTS = { apps: ['chrome', 'vs code', 'obsidian', 'file explorer', 'spotify', 'notepad', 'calculator', 'task manager', 'settings'],
+  sites: ['youtube', 'gmail', 'calendar', 'drive', 'github', 'chatgpt', 'whatsapp', 'tradingview'],
+  folders: ['sherlock', 'downloads'] };
+const NICE = { 'vs code':'VS Code', chatgpt:'ChatGPT', github:'GitHub', youtube:'YouTube', whatsapp:'WhatsApp', tradingview:'TradingView', sherlock:'Sherlock' };
+const nice = (x) => NICE[x] || x.replace(/(^| )([a-z])/g, (m, a, c) => a + c.toUpperCase());
+const chip = (box, kind, list, label = nice) => { for (const x of list) { const b = document.createElement('button'); b.textContent = label(x); b.onclick = () => pc(kind, x); $(box).append(b); } };
+const drawChips = (l) => { for (const b of ['#open-apps', '#open-sites', '#open-folders']) $(b).replaceChildren();
+  chip('#open-apps', 'app', l.apps); chip('#open-sites', 'site', l.sites); chip('#open-folders', 'folder', l.folders, (x) => `📁 ${nice(x)}`); };
+drawChips(LISTS);
+// The laptop's own lists (with the user's project folders) replace the starting ones when it answers.
+fetch('/api/pc-lists').then((r) => (r.ok ? r.json() : null)).then((l) => { if (l && Array.isArray(l.folders)) drawChips(l); }).catch(() => {});
+let shotUrl = '';
+async function loadScreen() {
+  const box = $('#screen-box');
+  try {
+    const r = await fetch(`/api/screen?w=1600&t=${Date.now()}`);
+    if (!r.ok) throw new Error();
+    const url = URL.createObjectURL(await r.blob());
+    if (shotUrl) URL.revokeObjectURL(shotUrl);
+    shotUrl = url;
+    box.innerHTML = ''; const img = new Image(); img.src = url; img.alt = 'Laptop screen'; box.append(img);
+    $('#screen-big').src = url;
+    voice.showShot(url);
+    return true;
+  } catch { box.textContent = 'Could not get the screen.'; return false; }
+}
+$('#screen-box').onclick = () => { if (shotUrl) $('#screen-full').classList.add('on'); else loadScreen(); };
+$('#screen-close').onclick = () => $('#screen-full').classList.remove('on');
+async function pc(action, arg = '') {
+  if (action === 'screen') { toast('Getting the screen…'); await loadScreen(); return; }
+  const r = await post('/api/pc', { action, arg });
+  if (r) toast(r.reply || (r.ok ? 'Done.' : 'Did not work.'));
+}
+document.querySelectorAll('[data-pc]').forEach((b) => b.onclick = () => pc(b.dataset.pc));
+$('#search-form').onsubmit = (e) => { e.preventDefault(); const v = $('#search-in').value.trim(); if (!v) return; $('#search-in').value = ''; pc('search', v); };
+
+// ---------- Terminal tab ----------
+// The laptop's terminal is wide (about 120 letters). "Phone size" makes it as wide as the phone
+// while you look at it (Claude Code redraws to fit); leaving the tab gives the laptop its size back.
+const term = new Terminal({ fontSize: 13, fontFamily: 'ui-monospace, Menlo, Consolas, monospace', theme: { background: '#050506', foreground: '#EFEAE3', cursor: '#FF7A2F', selectionBackground: '#5a3a26' }, scrollback: 3000, cursorBlink: true });
+const fit = new FitAddon.FitAddon(); term.loadAddon(fit); term.open($('#term'));
+let ptySize = { cols: 110, rows: 30 };
+let phoneFit = (() => { try { return localStorage.getItem('sherlock-term-fit') !== 'laptop'; } catch { return true; } })();
+let fitTimer = 0;
+function layoutTerm() {
+  if (tab !== 'term') return;
+  $('#fit-phone').classList.toggle('on', phoneFit); $('#fit-laptop').classList.toggle('on', !phoneFit);
+  $('#term-wrap').classList.toggle('wide', !phoneFit);
+  if (phoneFit) {
+    let d = null; try { d = fit.proposeDimensions(); } catch {}
+    if (!d || !d.cols) return;
+    const cols = Math.max(30, d.cols), rows = Math.max(8, d.rows);
+    term.resize(cols, rows);
+    if (curTerm.running && (cols !== ptySize.cols || rows !== ptySize.rows)) post('/api/term-size', { cols, rows });
+  } else term.resize(ptySize.cols, ptySize.rows);
+}
+const relayout = () => { clearTimeout(fitTimer); fitTimer = setTimeout(layoutTerm, 120); };
+addEventListener('resize', relayout);
+$('#fit-phone').onclick = () => { phoneFit = true; try { localStorage.setItem('sherlock-term-fit', 'phone'); } catch {} layoutTerm(); };
+$('#fit-laptop').onclick = () => { phoneFit = false; try { localStorage.setItem('sherlock-term-fit', 'laptop'); } catch {} post('/api/term-size', { laptop: true }); layoutTerm(); };
+function giveBackTerm() { if (phoneFit && curTerm.running) post('/api/term-size', { laptop: true }); }
+let pending = ''; let timer = 0;
+term.onData((d) => { pending += d; clearTimeout(timer); timer = setTimeout(() => { const x = pending; pending = ''; post('/api/term', { data: x }); }, 25); });
+$('#keys').addEventListener('click', (e) => { const k = e.target.closest('[data-k]'); if (k) post('/api/term', { data: k.dataset.k }); });
+$('#t-type').onsubmit = (e) => { e.preventDefault(); const v = $('#t-in').value; $('#t-in').value = ''; post('/api/term', { data: `${v}\r` }); };
+document.querySelectorAll('[data-start]').forEach((b) => b.onclick = () => { post('/api/start', { profile: b.dataset.start }); toast(`Starting ${NAMES[b.dataset.start]} on the laptop…`); });
+$('[data-stop]').onclick = () => post('/api/stop', {});
+
+function show(t) {
+  if (tab === 'term' && t !== 'term') giveBackTerm();
+  tab = t;
+  document.querySelectorAll('nav button[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
+  document.querySelectorAll('main section').forEach((s) => s.classList.toggle('on', s.id === `s-${t}`));
+  if (t === 'term') requestAnimationFrame(layoutTerm);
+  if (t === 'chat') $('#msgs').scrollTop = 1e9;
+}
+document.querySelectorAll('nav button[data-tab]').forEach((b) => b.onclick = () => show(b.dataset.tab));
+function showTab(t) { show(t); }   // the voice code has its own show(), so it calls this one
+
+function setZone(z) {
+  zone = z;
+  const p = $('#zone');
+  p.className = `pill ${z ? 'full' : 'off'}`;
+  p.textContent = z ? 'Connected' : 'Offline – reconnecting';
+  $('#v-zone').className = p.className; $('#v-zone').textContent = z ? 'Connected' : 'Offline';
+}
+let curTerm = {};
+function setTerm(t) {
+  curTerm = t || {};
+  const name = t?.profile ? `${NAMES[t.profile] || t.profile}${t.running === false ? ' (stopped)' : ''}` : 'None';
+  $('#t-name').textContent = name; $('#t-title').textContent = t?.profile ? name : 'No terminal yet'; $('#t-cwd').textContent = t?.cwd || '';
+  if (t?.cols) ptySize = { cols: t.cols, rows: t.rows };
+}
+function addMsg(m) {
+  const box = $('#msgs'); box.querySelector('.empty')?.remove();
+  const d = document.createElement('div'); d.className = `m ${m.role}`; d.textContent = m.content; box.append(d);
+  // (2026-12-03) Typed chat answers in text, with a Read button at the end. Only voice mode talks by itself.
+  if ((m.role === 'sherlock' || m.role === 'assistant') && String(m.content || '').trim()) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'read'; b.textContent = '🔊 Read';
+    b.onclick = () => readAloud(m.content, b); d.append(b);
+  }
+  while (box.children.length > 80) box.firstElementChild.remove();
+  box.scrollTop = box.scrollHeight;
+}
+function drawTasks() {
+  const list = [...tasks.values()].sort((a, b) => b.at - a.at).slice(0, 12);
+  $('#tasks').innerHTML = '';
+  if (!list.length) { $('#tasks').innerHTML = '<div class="empty">No tasks yet. Ask Sherlock to do something.</div>'; return; }
+  for (const t of list) {
+    const d = document.createElement('div');
+    d.className = `tile ${t.state === 'running' ? 'live' : t.state === 'error' ? 'err' : 'done'}`;
+    d.innerHTML = '<small></small><b></b><p></p>';
+    d.querySelector('small').textContent = t.state === 'running' ? 'Working' : t.state === 'done' ? 'Done' : 'Stopped';
+    d.querySelector('b').textContent = t.label || 'Sherlock task';
+    d.querySelector('p').textContent = (t.text || '').replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').slice(-220);
+    if (t.state === 'running') {   // (2026-11-18) stop a Sherlock task from the phone
+      const s = document.createElement('button'); s.className = 't-stop'; s.textContent = '■ Stop';
+      s.onclick = async () => { s.disabled = true; const r = await post('/api/task-stop', { id: t.id }); toast(r?.ok ? 'Stopped.' : 'That task already finished.'); };
+      d.append(s);
+    }
+    $('#tasks').append(d);
+  }
+}
+// Sherlock HQ in short (same numbers as the laptop's Sherlock HQ page). Refreshed on connect and each minute.
+const HQ_NAMES = { hermes:'Hermes', antigravity:'Antigravity', codex:'Codex', claude:'Claude Code', deepseek:'DeepSeek' };
+async function loadHQ(force = false) {
+  if (zone !== 'full' || (document.hidden && !force)) return;
+  try {
+    const r = await fetch('/api/sherlock'); if (!r.ok) return; const h = await r.json();
+    $('#hq-tasks').textContent = h.tasks; $('#hq-saved').textContent = `${h.saved}%`; $('#hq-lessons').textContent = h.lessons;
+    const names = (h.ready || []).map((x) => HQ_NAMES[x] || x);
+    $('#hq-ready').textContent = names.length ? `Ready: ${names.join(', ')}. Hermes goes first.` : 'No helper is ready right now.';
+  } catch {}
+}
+setInterval(loadHQ, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadHQ(); });
+function setStatus(s) { if (s?.memory != null) $('#mem').textContent = `${s.memory}% used`; $('#clock').textContent = `at ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`; }
+
+$('#chat-form').onsubmit = (e) => { e.preventDefault(); const v = $('#chat-in').value.trim(); if (!v) return; $('#chat-in').value = ''; post('/api/chat', { text: v }); };
+
+// ---- Inside the Sherlock Android app (phone-app/) the app gives its own ears and voice ----
+// window.SherlockNative is Android speech; it works on plain http, so the microphone always works.
+const nativeVoice = (() => {
+  const n = window.SherlockNative; if (!n) return null;
+  let cur = null, nextId = 0; const waiting = new Map();
+  class Rec {   // looks like the browser's SpeechRecognition, so the voice code below stays the same
+    start() { cur = this; n.listen(this.lang || ''); }
+    stop() { n.stopListening(); }
+    abort() { if (cur === this) cur = null; n.cancelListening(); }
+  }
+  window.__sherlockHear = (type, text, fin, err) => {
+    const r = cur; if (!r) return;
+    if (type === 'result') { const res = [{ transcript: text }]; res.isFinal = fin; r.onresult?.({ results: [res] }); }
+    else if (type === 'error') r.onerror?.({ error: err });
+    else if (type === 'end') { cur = null; r.onend?.(); }
+  };
+  window.__sherlockSpoke = (id) => { const f = waiting.get(id); waiting.delete(id); f?.(); };
+  return {
+    Rec,
+    speak(text, lang, done) { const id = String(++nextId); waiting.set(id, done); n.speak(id, text, lang); },
+    hush() { waiting.clear(); n.stopSpeaking(); },
+    awake(on) { try { n.awake(!!on); } catch {} },
+  };
+})();
+
+// (2026-12-03) Read button: speak one chat answer. Tap again to stop. One answer at a time.
+let readBtn = null;
+function readAloud(text, btn) {
+  const stop = () => { if (readBtn) { readBtn.classList.remove('on'); readBtn.textContent = '🔊 Read'; } readBtn = null; };
+  const wasMe = readBtn === btn;
+  if (readBtn) { if (nativeVoice) nativeVoice.hush(); else if ('speechSynthesis' in window) speechSynthesis.cancel(); stop(); }
+  if (wasMe) return;
+  const said = String(text || '').replace(/```[\s\S]*?```/g, ' There is some code here, see it on screen. ').replace(/https?:\/\/\S+/g, 'the link').replace(/\[(.*?)\]\(.*?\)/g, '$1').replace(/[*_#>`~|]/g, '').replace(/\s+/g, ' ').trim();
+  if (!said) return;
+  if (!nativeVoice && !('speechSynthesis' in window)) { toast('This phone browser cannot read aloud.'); return; }
+  readBtn = btn; btn.classList.add('on'); btn.textContent = '■ Stop';
+  const lang = navigator.language || 'en-US';
+  const done = () => { if (readBtn === btn) stop(); };
+  if (nativeVoice) { nativeVoice.speak(said.slice(0, 4000), lang, done); return; }
+  const u = new SpeechSynthesisUtterance(said.slice(0, 4000)); u.lang = lang; u.onend = done; u.onerror = done; speechSynthesis.speak(u);
+}
+
+// ---- Voice mode ----
+// Full-screen Sherlock circle (plain Canvas 2D, no three.js). Tap to talk; replies are spoken;
+// hands-free listens again after Sherlock finishes. The app's ears report the mic level, so the
+// circle and the edges move with your voice: you can see that Sherlock hears you.
+const voice = (() => {
+  let target = 'sherlock';   // 'spy' = this voice screen talks to Kaggle Spy (2026-11-30)
+  const box = $('#voice'), cv = $('#v-orb'), g = cv.getContext('2d');
+  $('#v-brain').innerHTML = sherlockBrainSvg();   // the same circle as the laptop's second brain
+  const SR = nativeVoice ? nativeVoice.Rec : (window.SpeechRecognition || window.webkitSpeechRecognition);
+  const canHear = nativeVoice ? true : (!!SR && window.isSecureContext);
+  const canSpeak = nativeVoice ? true : 'speechSynthesis' in window;
+  const unlock = () => { if (!nativeVoice && canSpeak && !talking) speechSynthesis.speak(new SpeechSynthesisUtterance('')); };
+  let open = false, state = 'idle', rec = null, waitTimer = 0, talking = 0, wake = null, quietTries = 0, mic = 0;
+  let handsFree = (() => { try { return localStorage.getItem('sherlock-voice-hands') !== '0'; } catch { return true; } })();
+  window.__sherlockLevel = (v) => { mic = Math.max(0, Math.min(1, (Number(v) + 2) / 12)); };   // Android gives about -2..10 dB
+
+  // ---- the circle ----
+  const N = 1500, SHELL = 190, PAL = ['#FF8A3D', '#F3A365', '#FFB45A', '#FFD3A6', '#FFF1E2', '#E86A2C', '#FF9F5A', '#FF7A2F'];
+  const P = new Float32Array(N * 3), seed = new Float32Array(N), col = new Uint8Array(N), lines = [];
+  let s = 7; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < N; i++) {
+    let x, y, z;
+    if (i < SHELL) { const yy = 1 - (i / (SHELL - 1)) * 2, rad = Math.sqrt(1 - yy * yy), a = i * golden, r = 1.02 + (rnd() - .5) * .04; x = Math.cos(a) * rad * r; y = yy * r; z = Math.sin(a) * rad * r; }
+    else { const th = rnd() * Math.PI * 2, ph = Math.acos(2 * rnd() - 1), r = Math.pow(rnd(), .55) * .97; x = Math.sin(ph) * Math.cos(th) * r; y = Math.cos(ph) * r * .9; z = Math.sin(ph) * Math.sin(th) * r; }
+    P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; seed[i] = rnd();
+    col[i] = Math.hypot(x, y, z) < .25 ? 4 : Math.floor(rnd() * PAL.length);
+  }
+  for (let i = 0; i < SHELL; i += 2) {   // constellation: each shell point to its nearest neighbour
+    let best = -1, bd = 9;
+    for (let j = 0; j < SHELL; j++) { if (j === i) continue; const d = Math.hypot(P[i*3]-P[j*3], P[i*3+1]-P[j*3+1], P[i*3+2]-P[j*3+2]); if (d < bd) { bd = d; best = j; } }
+    lines.push(i, best);
+  }
+  // One soft dot picture per colour, drawn many times (much faster than arcs).
+  const dots = PAL.map((c) => { const d = document.createElement('canvas'); d.width = d.height = 32; const x = d.getContext('2d'); const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, c); gr.addColorStop(.35, c + 'aa'); gr.addColorStop(1, c + '00'); x.fillStyle = gr; x.fillRect(0, 0, 32, 32); return d; });
+  const SX = new Float32Array(N), SY = new Float32Array(N);
+  const mix = { listening: 0, thinking: 0, speaking: 0 };
+  let W = 0, H = 0, dpr = 1, t = 3, spin = 0, amp = .1, last = 0, raf = 0;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function size() { dpr = Math.min(devicePixelRatio || 1, 1.5); W = cv.width = Math.round(innerWidth * dpr); H = cv.height = Math.round(innerHeight * dpr); }
+  addEventListener('resize', () => { if (open) size(); });
+
+  function frame(now) {
+    raf = open && !document.hidden ? requestAnimationFrame(frame) : 0;
+    const dt = Math.min((now - (last || now)) / 1000, .1); last = now;
+    const k = 1 - Math.exp(-dt / .16);
+    for (const key in mix) mix[key] += ((state === key ? 1 : 0) - mix[key]) * k;
+    const breath = .5 + .5 * Math.sin(now / 1000 * Math.PI * 2 / 6);
+    let tAmp = .12 + .05 * breath, speed = .45;
+    if (state === 'thinking') { speed = 1.6; tAmp = .25; }
+    if (state === 'speaking') { speed = .95; tAmp = .35 + Math.abs(Math.sin(now / 130)) * .3 * (.6 + .4 * Math.sin(now / 410)); }
+    if (state === 'listening') { speed = .8; tAmp = .2 + mic * .65 + Math.abs(Math.sin(now / 260)) * .06; }   // moves with your voice
+    amp += (tAmp - amp) * k;
+    if (!reduced) { t += dt * speed; spin += dt * .12; }
+    box.style.setProperty('--lvl', Math.min(1, (mix.listening + mix.speaking) * amp * 1.4 + mix.thinking * .35 + breath * .12).toFixed(3));
+
+    // Fill the screen: the circle is as wide as the phone, the halo covers the rest.
+    const cx = W / 2, cy = H * .46, R = Math.min(W * .5, H * .42);
+    g.clearRect(0, 0, W, H);
+    g.globalCompositeOperation = 'lighter';
+    const halo = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W, H) * .75);
+    halo.addColorStop(0, `rgba(255,122,47,${(.20 + amp * .25).toFixed(3)})`); halo.addColorStop(.35, 'rgba(255,90,20,.07)'); halo.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = halo; g.fillRect(0, 0, W, H);
+
+    // The dot sphere is gone (2026-11-22): the circle is now the SVG brain in #v-brain, which grows with --lvl.
+    g.globalCompositeOperation = 'source-over';
+  }
+
+  // ---- states and words ----
+  const LABEL = { idle: canHear ? 'Tap the circle to talk' : 'Type below', listening: 'Listening… tap when done', thinking: 'Thinking…', speaking: 'Speaking… tap to interrupt' };
+  function set(st, said) {
+    state = st; box.dataset.state = st; $('#v-state').textContent = LABEL[st];
+    if (said != null) $('#v-said').textContent = said;
+    $('#v-stop').hidden = !(st === 'speaking' || st === 'thinking');
+  }
+  const clean = (txt) => String(txt || '').replace(/```[\s\S]*?```/g, ' I put the code on the laptop. ').replace(/https?:\/\/\S+/g, 'the link').replace(/\[(.*?)\]\(.*?\)/g, '$1').replace(/[*_#>`~|]/g, '').replace(/\s+/g, ' ').trim();
+  const isQuestion = (t) => /shall i do that\?|say yes or no|did you say:/i.test(t);
+
+  function speak(text) {
+    if (!canSpeak || !text) { afterReply(); return; }
+    const lang = navigator.language || 'en-US';
+    talking++; set('speaking');
+    const done = () => { talking = Math.max(0, talking - 1); if (talking || !open) return; set('idle'); afterReply(); };
+    if (nativeVoice) { nativeVoice.speak(text.slice(0, 900), lang, done); return; }
+    const u = new SpeechSynthesisUtterance(text.slice(0, 900));
+    u.lang = lang; u.onend = done; u.onerror = done;
+    speechSynthesis.speak(u);
+  }
+  function afterReply() { if (handsFree && canHear && open) setTimeout(() => { if (open && state === 'idle') { quietTries = 0; listen(); } }, 350); }
+  function hush() { talking = 0; if (nativeVoice) nativeVoice.hush(); else if (canSpeak) speechSynthesis.cancel(); }
+
+  function listen() {
+    if (!canHear) { showType(true); return; }
+    hush(); stopRec(); help('');
+    let heard = '', final = false;
+    try {
+      rec = new SR(); rec.lang = navigator.language || 'en-US'; rec.interimResults = true; rec.continuous = false;
+      rec.onresult = (e) => { heard = [...e.results].map((r) => r[0].transcript).join(''); final = e.results[e.results.length - 1].isFinal; $('#v-heard').textContent = heard; };
+      rec.onerror = (e) => {
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { handsFree = false; drawHands(); help(nativeVoice ? 'The microphone is blocked. Allow it: phone Settings > Apps > Sherlock > Permissions > Microphone.' : 'The microphone is blocked for this page. Allow it, or type.'); }
+        else if (e.error === 'network') help('Speech needs the internet on the phone. Check the connection, or type.');
+        else if (e.error === 'busy') help('The phone\'s speech service was busy. Tap the circle again.');
+      };
+      rec.onend = () => {
+        rec = null; mic = 0;
+        const said = heard.trim();
+        if (said) { quietTries = 0; ask(said); return; }
+        // Heard nothing: in hands-free mode try once more, then rest.
+        if (state === 'listening') { if (handsFree && open && quietTries < 1) { quietTries++; setTimeout(() => { if (open && state === 'listening') listen(); }, 200); } else set('idle'); }
+      };
+      rec.start(); set('listening', null); $('#v-heard').textContent = '';
+    } catch { rec = null; set('idle'); }
+  }
+  function stopRec() { if (rec) { try { rec.abort(); } catch {} rec = null; } }
+
+  async function ask(text) {
+    showYN(false);
+    if (target === 'spy') {
+      $('#v-heard').textContent = `“${text}”`; set('thinking', '');
+      const r = await spyAsk(text);
+      if (!open || target !== 'spy') return;
+      if (!r) { set('idle', 'Kaggle Spy did not answer.'); return; }
+      onChat({ role: 'assistant', content: r }, true); return;
+    }
+    $('#v-heard').textContent = `“${text}”`;
+    set('thinking', '');
+    const ok = await post('/api/chat', { text, voice: true });
+    if (!ok) { set('idle', 'The laptop did not answer. Is Sherlock open on the laptop?'); return; }
+    clearTimeout(waitTimer); waitTimer = setTimeout(() => { if (state === 'thinking') set('idle', 'Still working on the laptop. The answer will show in Chat.'); }, 90000);
+  }
+
+  function onChat(m, fromSpy = false) {
+    if (!open || !m) return;
+    if ((target === 'spy') !== fromSpy) return;   // Sherlock's chat lines do not talk over Kaggle Spy, and back
+    if (m.role === 'sherlock' || m.role === 'assistant') {
+      clearTimeout(waitTimer); const said = clean(m.content);
+      $('#v-said').textContent = said; showYN(isQuestion(said));
+      speak(said);   // hands-free then listens for your yes or no
+    }
+    else if (m.role === 'system' && state === 'thinking' && !/^(Thinking|…)/.test(m.content)) $('#v-said').textContent = clean(m.content).slice(0, 200);
+  }
+  function showYN(on) { $('#v-yn').classList.toggle('on', !!on); }
+  function showShot(url) { if (!url) return; $('#v-shot img').src = url; $('#v-shot').classList.toggle('on', open); }
+
+  function help(txt) { const h = $('#v-help'); h.textContent = txt; h.hidden = !txt; }
+  function showType(on) { $('#v-form').hidden = !on; if (on) setTimeout(() => $('#v-in').focus(), 50); }
+
+  async function keepAwake() { if (nativeVoice) { nativeVoice.awake(true); return; } try { wake = await navigator.wakeLock?.request('screen'); } catch {} }
+  function show(push = true) {
+    if (open) return; open = true; box.classList.add('on'); size(); last = 0;
+    if (!raf) raf = requestAnimationFrame(frame);
+    try { localStorage.setItem('sherlock-voice', '1'); } catch {}
+    if (push) history.pushState({ voice: 1 }, '');
+    keepAwake();
+    set('idle');
+    if (!canHear) { showType(true); help(window.isSecureContext ? 'This browser cannot hear speech. Type, and Sherlock will speak back.' : 'Use the Sherlock app for voice. In a browser the phone only gives the microphone to https pages.'); }
+  }
+  function hide(fromBack = false) {
+    if (!open) return; open = false; target = 'sherlock'; $('.v-top b').textContent = 'SHERLOCK'; box.classList.remove('on'); stopRec(); hush(); clearTimeout(waitTimer); $('#v-shot').classList.remove('on');
+    try { localStorage.setItem('sherlock-voice', '0'); } catch {}
+    try { wake?.release(); } catch {} wake = null; nativeVoice?.awake(false);
+    if (!fromBack && history.state?.voice) history.back();
+  }
+
+  $('#voice-open').onclick = () => { target = 'sherlock'; $('.v-top b').textContent = 'SHERLOCK'; show(); };
+  // (2026-11-30) The same voice screen, but talking to Kaggle Spy.
+  function openFor(t) { if (open) hide(true); target = t; $('.v-top b').textContent = t === 'spy' ? 'KAGGLE SPY' : 'SHERLOCK'; show(); $('#v-said').textContent = ''; quietTries = 1; setTimeout(() => { if (open && state === 'idle' && canHear) listen(); }, 300); }
+  $('#v-close').onclick = (e) => { e.stopPropagation(); hide(); };
+  addEventListener('popstate', () => { if (open) hide(true); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { stopRec(); if (state === 'listening') set('idle'); } else if (open) { keepAwake(); if (!raf) raf = requestAnimationFrame(frame); } });
+  // Tap the circle: talk. Tap while Sherlock talks: stop him and listen. Tap while listening: send now.
+  cv.onclick = () => {
+    unlock(); $('#v-shot').classList.remove('on');
+    if (state === 'listening') { try { rec?.stop(); } catch {} return; }
+    if (state === 'thinking') return;
+    quietTries = 1; listen();
+  };
+  $('#v-stop').onclick = () => { hush(); clearTimeout(waitTimer); set('idle'); };
+  $('#v-yn').addEventListener('click', (e) => { const b = e.target.closest('[data-yn]'); if (b) { unlock(); ask(b.dataset.yn); } });
+  $('#v-type').onclick = () => showType($('#v-form').hidden);
+  const drawHands = () => { $('#v-hands').textContent = `Hands-free: ${handsFree ? 'on' : 'off'}`; };
+  $('#v-hands').onclick = () => { handsFree = !handsFree; try { localStorage.setItem('sherlock-voice-hands', handsFree ? '1' : '0'); } catch {} drawHands(); };
+  drawHands(); if (!canHear) $('#v-hands').hidden = true;
+  // (2026-12-03) Typing is text chat: close voice, open Chat, full models, answer in text (Read button to hear it).
+  // Kaggle Spy keeps its own typing here.
+  $('#v-form').onsubmit = (e) => {
+    e.preventDefault(); const v = $('#v-in').value.trim(); if (!v) return; $('#v-in').value = '';
+    if (target === 'spy') { unlock(); ask(v); return; }
+    hide(); showTab('chat'); post('/api/chat', { text: v });
+  };
+  // (2026-12-03) The app opens on Chat, like Sherlock on the laptop. Voice opens only from the SHERLOCK button.
+  return { onChat, showShot, openFor, isOpen: () => open };
+})();
+
+// ---- Kaggle Spy (2026-11-30): same session as the laptop's Kaggle Spy page ----
+let kspy = { on: false, ready: false, text: 'Off' }; const ksChat = []; let ksBusy = false;
+function drawSpy() {
+  const st = !kspy.on ? 'off' : kspy.ready ? 'ready' : 'starting';
+  $('#ks-led').dataset.state = st;
+  $('#ks-text').textContent = !kspy.on ? (kspy.error ? `Off · ${kspy.error}` : 'Kaggle Spy is off') : kspy.ready ? `Ready · ${kspy.model}` : (kspy.text || 'Starting');
+  const pct = kspy.on && !kspy.ready && typeof kspy.pct === 'number' ? kspy.pct : null;
+  $('#ks-bar').hidden = pct === null; if (pct !== null) $('#ks-bar-i').style.width = `${Math.max(2, pct)}%`;
+  $('#ks-go').hidden = kspy.on; $('#ks-stop').hidden = !kspy.on;
+  document.querySelectorAll('input[name="ks-mode"]').forEach((r) => { r.disabled = kspy.on; if (kspy.on) r.checked = r.value === kspy.mode; });
+}
+function addSpyMsg(role, content, err) {
+  const box = $('#ks-msgs'); box.querySelector('.empty')?.remove();
+  const d = document.createElement('div'); d.className = `m ${role}`; if (err) d.style.opacity = '.75'; d.textContent = content; box.append(d);
+  box.scrollTop = box.scrollHeight; return d;
+}
+async function loadSpy() { try { const r = await fetch('/api/kaggle-spy'); if (r.ok) { kspy = await r.json(); drawSpy(); } } catch {} }
+// One question to Kaggle Spy; returns the reply text (or '' and shows why).
+async function spyAsk(text) {
+  if (!kspy.ready) { toast(kspy.on ? 'Kaggle Spy is still starting.' : 'Press Connect first.'); return ''; }
+  if (ksBusy) { toast('Kaggle Spy is still answering.'); return ''; }
+  ksBusy = true; addSpyMsg('user', text); const wait = addSpyMsg('assistant', '…');
+  ksChat.push({ role: 'user', content: text });
+  try {
+    const r = await post('/api/kaggle-spy/chat', { messages: ksChat.slice(-16) });
+    if (!r || !r.ok) { const why = r?.error || 'No answer.'; wait.textContent = why; wait.style.opacity = '.75'; ksChat.pop(); return ''; }
+    wait.textContent = r.text || '(no answer)'; ksChat.push({ role: 'assistant', content: r.text || '' });
+    $('#ks-msgs').scrollTop = 1e9; return r.text || '';
+  } finally { ksBusy = false; }
+}
+$('#ks-go').onclick = async () => { const mode = document.querySelector('input[name="ks-mode"]:checked')?.value || 'best'; const r = await post('/api/kaggle-spy/start', { mode }); if (r) { kspy = r; drawSpy(); toast('Asked Kaggle for GPUs. Ready in about 5-10 minutes.'); } };
+$('#ks-stop').onclick = async () => { const r = await post('/api/kaggle-spy/stop', {}); if (r) { kspy = r; drawSpy(); toast('Kaggle Spy stopped.'); } };
+$('#ks-form').onsubmit = (e) => { e.preventDefault(); const v = $('#ks-in').value.trim(); if (!v) return; $('#ks-in').value = ''; spyAsk(v); };
+$('#ks-talk').onclick = () => { if (!kspy.ready) { toast(kspy.on ? 'Kaggle Spy is still starting.' : 'Press Connect first.'); return; } voice.openFor('spy'); };
+document.querySelector('nav button[data-tab="spy"]').addEventListener('click', loadSpy);
+drawSpy(); loadSpy();
+if (location.hash === '#spy') { show('spy'); history.replaceState(null, '', location.pathname); }
+else show('chat');
+
+// ---------- Plan approval gate (2026-12-05) ----------
+// Claude Code finished a plan in a laptop tab and waits. Text only (textContent), never HTML.
+const plans = new Map();
+function drawPlan() {
+  let el = $('#plan-sheet');
+  const p = plans.values().next().value;
+  if (!p) { el?.remove(); return; }
+  if (el && el.dataset.pid === p.pid) { el.querySelector('small').textContent = p.title + (plans.size > 1 ? ` · ${plans.size} waiting` : ''); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'plan-sheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Plan to approve'); document.body.append(el); }
+  el.dataset.pid = p.pid;
+  el.innerHTML = '<div class="ps-head"><b>Plan to approve</b><small></small></div><pre class="ps-plan"></pre>'
+    + '<textarea rows="3" placeholder="What should change? (for Ask for changes)"></textarea><p class="ps-note"></p>'
+    + '<div class="ps-btns"><button data-c="approve" class="ps-go">Approve</button><button data-c="approveEdits">Approve + auto-accept edits</button>'
+    + '<button data-c="revise">Ask for changes</button><button data-c="terminal">Answer in the terminal</button></div>';
+  el.querySelector('small').textContent = p.title + (plans.size > 1 ? ` · ${plans.size} waiting` : '');
+  el.querySelector('pre').textContent = p.plan;
+  if (zone !== 'full') el.querySelector('.ps-note').textContent = 'Watch only away from home: answer on the laptop or on home Wi-Fi.';
+  const btns = [...el.querySelectorAll('button')];
+  btns.forEach((b) => b.onclick = async () => {
+    const choice = b.dataset.c, comment = el.querySelector('textarea').value;
+    if (choice === 'revise' && !comment.trim()) { toast('Write what should change first.'); el.querySelector('textarea').focus(); return; }
+    btns.forEach((x) => (x.disabled = true));
+    const r = await post('/api/plan', { pid: p.pid, choice, comment });
+    if (!r) { btns.forEach((x) => (x.disabled = false)); return; }   // not sent: try again
+    if (!r.ok) toast('That plan was already answered.');
+    else toast(choice === 'revise' ? 'Sent back to Claude.' : choice === 'terminal' ? 'Answer it in the terminal.' : 'Approved.');
+    plans.delete(p.pid); drawPlan();
+  });
+  navigator.vibrate?.(200);
+}
+
+// Live stream from the laptop. The browser reconnects by itself if the network drops.
+function connect() {
+  const es = new EventSource('/events');
+  es.addEventListener('hello', (e) => {
+    const d = JSON.parse(e.data);
+    setZone(d.zone); setTerm(d.term); setStatus(d.status);
+    term.reset(); if (d.backlog) term.write(d.backlog);
+    $('#msgs').innerHTML = ''; if (!d.chat.length) $('#msgs').innerHTML = '<div class="empty">Sherlock\'s chat shows here.</div>'; d.chat.forEach(addMsg);
+    showAgent(d.agent || {}); tasks.clear(); d.tasks.forEach((t) => tasks.set(t.id, t)); drawTasks();
+    relayout(); loadHQ(true);
+    plans.clear(); (d.plans || []).forEach((p) => plans.set(p.pid, p)); drawPlan();   // the open sheet (and typed comment) stays if its plan is still waiting
+  });
+  es.addEventListener('plan', (e) => { const p = JSON.parse(e.data); plans.set(p.pid, p); drawPlan(); });
+  es.addEventListener('plan-closed', (e) => { const { pid } = JSON.parse(e.data); if (plans.delete(pid)) drawPlan(); });
+  es.addEventListener('term', (e) => term.write(JSON.parse(e.data)));
+  es.addEventListener('term-start', (e) => { term.reset(); setTerm({ ...JSON.parse(e.data), running: true }); relayout(); });
+  es.addEventListener('term-size', (e) => { ptySize = JSON.parse(e.data); if (tab === 'term') relayout(); });
+  es.addEventListener('term-exit', () => setTerm({ ...curTerm, running: false }));
+  es.addEventListener('chat', (e) => { const m = JSON.parse(e.data); addMsg(m); voice.onChat(m); });
+  es.addEventListener('task', (e) => { const t = JSON.parse(e.data); tasks.set(t.id, t); drawTasks(); });
+  es.addEventListener('screen', () => loadScreen());
+  const showAgent = (a) => { const tile = $('#agent-tile'); if (a.state === 'start') { $('#agent').textContent = NAMES[a.harness] || a.harness; $('#agent-task').textContent = a.task || ''; tile.className = 'tile live'; } else { $('#agent').textContent = 'Nobody right now'; $('#agent-task').textContent = ''; tile.className = 'tile'; } };
+  es.addEventListener('agent', (e) => showAgent(JSON.parse(e.data)));
+  es.addEventListener('status', (e) => setStatus(JSON.parse(e.data)));
+  es.addEventListener('kspy', (e) => { kspy = JSON.parse(e.data); drawSpy(); });
+  es.onerror = () => setZone('');
+}
+connect();
+</script>
+</body>
+</html>

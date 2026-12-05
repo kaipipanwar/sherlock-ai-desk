@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sherlock AI Desk - Getting started guide</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  body { font: 11pt/1.55 "Segoe UI", system-ui, sans-serif; color: #1b1f23; margin: 0; }
+  h1 { font-size: 30pt; margin: 0 0 4mm; letter-spacing: -.02em; }
+  h1 span { color: #e8641a; }
+  h2 { font-size: 16pt; margin: 9mm 0 2mm; padding-top: 2mm; border-top: 2px solid #e8641a; break-after: avoid; }
+  h3 { font-size: 12pt; margin: 5mm 0 1mm; break-after: avoid; }
+  p, li { margin: 0 0 2mm; }
+  ul, ol { padding-left: 6mm; margin: 0 0 3mm; }
+  code { font: 9.5pt Consolas, monospace; background: #f1f1f1; padding: 0 3px; }
+  .cover { height: 245mm; display: flex; flex-direction: column; justify-content: center; break-after: page; }
+  .cover .sub { font-size: 15pt; color: #555; max-width: 140mm; }
+  .cover .meta { margin-top: 14mm; font-size: 10pt; color: #777; }
+  .cover img { width: 100%; margin-top: 10mm; border: 1px solid #ccc; }
+  figure { margin: 3mm 0 4mm; break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid #ccc; }
+  figcaption { font-size: 9.5pt; color: #666; margin-top: 1mm; }
+  .tip { border-left: 3px solid #e8641a; background: #fff4ec; padding: 2mm 4mm; margin: 3mm 0; break-inside: avoid; }
+  table { border-collapse: collapse; width: 100%; font-size: 10pt; margin: 2mm 0 4mm; }
+  td, th { border: 1px solid #ddd; padding: 1.5mm 2.5mm; text-align: left; vertical-align: top; }
+  th { background: #f5f5f5; }
+  .page { break-before: page; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>Sherlock <span>AI Desk</span></h1>
+  <p class="sub">One desk for all your AIs. Getting started guide.</p>
+  <img src="img/9-main.png" alt="Sherlock's main screen">
+  <p class="meta">Version 0.1 · Free and open source (MIT) · github.com/kaipipanwar/sherlock-ai-desk</p>
+</div>
+
+<h2>1. What Sherlock is</h2>
+<p>Sherlock is a free Windows app that brings your AI tools together in one window:</p>
+<ul>
+  <li><b>AI terminals</b> such as Claude Code, Codex and Gemini CLI, each in its own tab.</li>
+  <li><b>Local models</b> that run on your own PC through Ollama, so private questions never leave it.</li>
+  <li><b>Free cloud AIs</b> (Groq, NVIDIA, Mistral, Gemini, OpenRouter) with your own free keys.</li>
+  <li><b>One shared memory</b>: a folder of plain notes (the "second brain") that every AI reads and adds to.</li>
+</ul>
+<p>When you give Sherlock a task, it picks the cheapest AI that can do it well, checks the answer, and goes one step
+stronger only if the answer is weak. Over time it learns which AI is good at what.</p>
+
+<h2>2. Install</h2>
+<ol>
+  <li>Download <code>Sherlock-AI-Desk-Setup-0.1.0.exe</code> from the Releases page of the GitHub project.</li>
+  <li>Run it. It installs for your Windows user only, so no admin password is needed. You can choose the folder.</li>
+  <li>Windows may show <b>"Windows protected your PC"</b>. The installer is not signed yet. Click <b>More info</b>, then <b>Run anyway</b>.</li>
+  <li>At the end, Sherlock opens and the setup wizard starts. A shortcut is on your Desktop and in the Start menu.</li>
+</ol>
+<div class="tip">Needs Windows 10 or 11. A graphics card with 8 GB runs a 9B model on your PC. Without one, Sherlock still works with the free cloud AIs.</div>
+<p>On first start Sherlock makes a work folder, <code>Documents\Sherlock AI Desk</code>, with its tools, the AI rules and your starter notes.</p>
+
+<h2 class="page">3. The setup wizard</h2>
+<p>About five minutes. Every answer is saved as you go. You can skip a step and come back any time: press <code>Ctrl+K</code> and type "setup".</p>
+
+<h3>You</h3>
+<figure><img src="img/1-welcome.png" alt="Welcome step"><figcaption>Your first name, and whether English is your second language (Sherlock then uses plainer words).</figcaption></figure>
+<p><b>Private words</b> are words like your surname, your town or a health word. Any message that holds one of them only goes to
+a model on your own PC, never to a cloud AI. Your name is always private.</p>
+
+<h3>Folders</h3>
+<figure><img src="img/2-folders.png" alt="Folders step"><figcaption>The work folder and the notes folder. Put the notes folder somewhere you back up.</figcaption></figure>
+
+<h3>This PC</h3>
+<figure><img src="img/3-this-pc.png" alt="This PC step"><figcaption>Sherlock checks the graphics card, memory and disk, and says which local model fits.</figcaption></figure>
+<p>It also sets the <b>level</b> (Lite, Standard, Plus, Workstation): how much memory and how many effects Sherlock uses.
+Change it any time with <code>Ctrl+K</code>, "Look and memory". Uncensored models stay off unless you switch them on.</p>
+
+<h3 class="page">Tools</h3>
+<figure><img src="img/4-tools.png" alt="Tools step"><figcaption>What Sherlock found on your PC, and what is missing.</figcaption></figure>
+<table>
+  <tr><th>Program</th><th>What it is for</th></tr>
+  <tr><td>Node.js</td><td>Needed to install Gemini CLI and Codex. Take the LTS version.</td></tr>
+  <tr><td>Obsidian</td><td>Opens your notes folder as a clean app. Free.</td></tr>
+  <tr><td>Ollama</td><td>Runs AI models on your PC. Free.</td></tr>
+  <tr><td>Python</td><td>Used for video watching and other helpers.</td></tr>
+  <tr><td>Sherlock voice</td><td>Lets Sherlock speak and listen on your PC. Press <b>Install</b>; it downloads about 500 MB once (and its own Python if needed).</td></tr>
+  <tr><td>Git for Windows</td><td>Claude Code works best with it.</td></tr>
+  <tr><td>Claude Code, Gemini CLI, Codex</td><td>The AI terminals. One is enough to start. Gemini CLI is free with a Google account; Claude Code needs a paid Claude plan or an API key; Codex uses a ChatGPT account or an API key.</td></tr>
+</table>
+<p><b>Download</b> opens the official page, <b>Make an account</b> opens its sign-up page, <b>Install</b> runs the official install command in a Sherlock terminal. Then press <b>Check again</b>.</p>
+
+<h3>Free AI</h3>
+<figure><img src="img/5-free-ai.png" alt="Free AI step"><figcaption>Open a site, sign in, make a key, paste it. One key is enough; more keys give more free work a day.</figcaption></figure>
+<p>Sherlock tests each key before saving it. Keys are kept in Sherlock's settings folder on your PC, never in your notes.</p>
+
+<h3 class="page">Phone</h3>
+<figure><img src="img/6-phone.png" alt="Phone step"><figcaption>Open the link on your phone on the same Wi-Fi, or press the button to send it over a USB cable.</figcaption></figure>
+<p>The link holds a private pairing key: do not share it. The Android app (<code>phone-app\Sherlock.apk</code> in your work folder) adds voice and more.</p>
+
+<h3>Telegram (optional)</h3>
+<figure><img src="img/7-telegram.png" alt="Telegram step"><figcaption>Your own free bot, so you can send reels, videos and notes to Sherlock from anywhere.</figcaption></figure>
+
+<h2 class="page">4. Everyday use</h2>
+<h3>Give Sherlock a task</h3>
+<p>Type in the message box on the main screen and press <b>Give to Sherlock</b>. A list of tasks runs as separate jobs side by side.
+The counters show tasks done, tokens used and how much was saved compared with always using the top model.</p>
+<h3>Find anything: Ctrl+K</h3>
+<p>Press <code>Ctrl+K</code> and type: a page, an action, "setup", "Look and memory", a terminal name.</p>
+<h3>Terminals</h3>
+<p>The Terminal page holds your AI terminals. Open one from the helpers list or with <code>Ctrl+K</code>. Each AI follows the same rules
+(<code>AGENTS.md</code> in your work folder) and saves what it learned in your notes.</p>
+<h3>The second brain</h3>
+<p>Your notes folder is plain Markdown. Open it in Obsidian to read and link notes. Start with <code>About me.md</code>:
+the more it says about you and your projects, the better every AI helps.</p>
+<h3>Voice</h3>
+<p>After installing the voice (Tools step), press the speaker button to hear an answer, or talk to Sherlock. It all runs on your PC.</p>
+
+<h2>5. If something goes wrong</h2>
+<table>
+  <tr><th>Problem</th><th>What to do</th></tr>
+  <tr><td>"Windows protected your PC"</td><td>More info, then Run anyway. It shows because the installer is not signed yet.</td></tr>
+  <tr><td>A program shows as missing after installing it</td><td>Close and open Sherlock (new programs are found after a restart), then Check again.</td></tr>
+  <tr><td>The voice install says no Python fits</td><td>Run it again: it fetches its own Python with uv. If that fails, install Python 3.12 from python.org.</td></tr>
+  <tr><td>A local model is slow</td><td>Pick a lower level with Ctrl+K, "Look and memory", or use the free cloud AIs.</td></tr>
+  <tr><td>The phone cannot connect</td><td>Phone and PC must be on the same Wi-Fi; allow Sherlock in the Windows firewall question.</td></tr>
+</table>
+<p>Report a problem on the GitHub project, under Issues.</p>
+
+<h2>6. Uninstall</h2>
+<p>Windows Settings, Apps, Sherlock AI Desk, Uninstall. Your work folder, your notes and your settings stay on your PC;
+delete <code>Documents\Sherlock AI Desk</code> yourself if you no longer want them.</p>
+
+<p style="margin-top:10mm;color:#777;font-size:9.5pt">Sherlock AI Desk is free and open source under the MIT licence. Copyright (c) 2026 Khayam Panwar.</p>
+</body>
+</html>

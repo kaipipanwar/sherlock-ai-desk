@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Spy mode">
+  <title>Spy mode</title>
+  <!-- Sherlock spy mode (Claude Code, 2026-11-28): incognito hat and dark glasses = Heretic, uncensored, this PC only. -->
+  <g fill="#c084fc">
+    <path d="M14 30c3-12 7-18 18-18s15 6 18 18z"/>
+    <rect x="6" y="29" width="52" height="5" rx="2.5"/>
+  </g>
+  <g fill="none" stroke="#c084fc" stroke-width="3.4" stroke-linecap="round">
+    <circle cx="21" cy="44" r="7"/>
+    <circle cx="43" cy="44" r="7"/>
+    <path d="M28 43c2.4-1.6 5.6-1.6 8 0"/>
+  </g>
+</svg>
