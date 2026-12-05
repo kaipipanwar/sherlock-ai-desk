@@ -51,10 +51,13 @@ jobs:
         run: npm ci
 
       # make-installer: checks for private code and leaked keys, builds the phone app, the app and the installer.
+      # make-installer needs Gradle's full path (a bare "gradle" in quotes makes gradle.bat look in the wrong folder).
+      - name: Find Gradle
+        shell: pwsh
+        run: '"GRADLE=$((Get-Command gradle.bat).Source)" >> $env:GITHUB_ENV'
+
       - name: Build the installer
         working-directory: control-center
-        env:
-          GRADLE: gradle
         run: npm run installer
 
       - name: Collect the files
