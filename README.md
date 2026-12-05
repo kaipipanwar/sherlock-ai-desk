@@ -4,6 +4,10 @@ One desk for all your AIs on Windows. Sherlock runs Claude Code, Codex, Gemini C
 window, gives them **one shared memory** (an Obsidian notes folder every AI reads and writes), and picks the cheapest AI
 that can do each job well. Free, open source (MIT).
 
+**[Website](https://kaipipanwar.github.io/sherlock-ai-desk/)** · **[Download for Windows](https://github.com/kaipipanwar/sherlock-ai-desk/releases/latest)** · **[Guide (PDF)](https://kaipipanwar.github.io/sherlock-ai-desk/Sherlock-AI-Desk-Guide.pdf)** · **[40-second tour](https://kaipipanwar.github.io/sherlock-ai-desk/Sherlock-AI-Desk-tour.mp4)**
+
+![Sherlock's main screen](docs/img/9-main.png)
+
 ## What it does
 - **AI terminals in tabs**: Claude Code, Codex, Gemini CLI and a plain PowerShell, with a status light that shows when an
   AI needs you.
